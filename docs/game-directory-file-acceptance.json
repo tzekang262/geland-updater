@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-02",
+  "backup": "D:\\GPT\\漢化\\runtime\\game-directory-acceptance\\e040f2d2106a4c33ae169069d23b3144",
+  "actual_game_directory_tested": true,
+  "local_restore_flag_for_file_acceptance_only": true,
+  "game_visual_chat_id_verified": false,
+  "checks": {
+    "download_failure_leaves_original_overlay_state": true,
+    "first_install": true,
+    "restore_removes_overlay_only": true,
+    "write_failure_rolls_back": true,
+    "reinstall": true,
+    "original_backup_intact": true
+  },
+  "restored_pretest_files_and_metadata": true
+}

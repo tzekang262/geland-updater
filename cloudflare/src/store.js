@@ -40,7 +40,7 @@ export class Store {
     requireThat(row,'登入已失效',401);return this.userById(row.uid);
   }
   authorize(user,component,admin=false) {requireThat(user.admin || !admin && user.grant.components?.includes(component),'未獲授權或作者權限已到期',403);return user;}
-  async session(uid) {const token=randomToken();await this.q('INSERT INTO sessions(hash,uid,expires) VALUES(?,?,?)',await hash(token),uid,now()+8*3600).run();return token;}
+  async session(uid) {const token=randomToken();await this.q('INSERT INTO sessions(hash,uid,expires) VALUES(?,?,?)',await hash(token),uid,now()+30*86400).run();return token;}
   async rate(key,maximum,seconds=60) {
     const slot=Math.floor(now()/seconds), bucket=await hash(key)+':'+slot;
     const row=await this.q('INSERT INTO request_limits(bucket,count,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 WHERE count<? RETURNING count',bucket,(slot+2)*seconds,maximum).first();

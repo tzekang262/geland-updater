@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-02",
+  "version": "0.3.0",
+  "python_tests": {
+    "total": 91,
+    "passed": 90,
+    "skipped": 1
+  },
+  "worker_tests": {
+    "total": 31,
+    "passed": 31
+  },
+  "exe_sha256": "af069413c7b078f3df280c94d7284096ef05844ced0c41ded719c506114b7052",
+  "frozen_smoke": {
+    "version": "0.3.0",
+    "tk_started": true,
+    "menu": [
+      "漢化管理",
+      "其他工具",
+      "設定"
+    ],
+    "windows_drop_hook_enabled": true,
+    "production_api_configured": true,
+    "frozen": true
+  },
+  "features": [
+    "single-ipf-publication-without-xlsx",
+    "collapsed-advanced-publication-fields",
+    "structured-tools-authors-components-manager-forms",
+    "windows-per-user-dpapi-remembered-session",
+    "30-day-revocable-session",
+    "server-role-revalidation-on-startup"
+  ],
+  "actual_game_file_acceptance": "game-directory-file-acceptance.json",
+  "real_ipf_copy_acceptance": "real-ipf-copy-acceptance.json",
+  "real_game_display_chat_id_verified": false,
+  "github_publishing_authorization_complete": false,
+  "translation_published": false
+}

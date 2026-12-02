@@ -12,7 +12,7 @@ from tkinter import ttk, filedialog
 import webbrowser
 from urllib.parse import urlsplit
 from . import __version__
-from .client import Client
+from .client import Client, APIError
 from .core import Installer, SafetyError, atomic_json, discover_games, import_bundle, read_json, resolve, file_hash, require
 
 BG, PANEL, SURFACE, GOLD, BORDER, TEXT, MUTED = "#11151b", "#1a2029", "#212833", "#d1b579", "#78613e", "#e9e3d7", "#aca99f"
@@ -42,7 +42,7 @@ class App(tk.Tk):
         style.map("TButton", background=[("active", BORDER)], foreground=[("disabled", MUTED)])
         style.configure("TNotebook", background=BG, borderwidth=0, bordercolor=BG, lightcolor=BG, darkcolor=BG, relief="flat")
         style.layout("TNotebook", [("Notebook.client", {"sticky": "nswe", "border": 0})])
-        style.layout("TNotebook.Tab", [])
+        style.layout("Main.TNotebook.Tab", [])
         style.layout("Nav.TButton", [("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})])
         style.configure("TSeparator", background="#343b45", bordercolor="#343b45", lightcolor="#343b45", darkcolor="#343b45")
         style.configure("Nav.TButton", background=BG, foreground=MUTED, borderwidth=0, relief="flat", padding=(18, 9), font=("Microsoft JhengHei UI", 11))
@@ -70,6 +70,8 @@ class App(tk.Tk):
         self.client = Client(read_json(config_path, {}))
         self.preferences_path = self.client.home / "preferences.json"
         self.preferences = read_json(self.preferences_path, {})
+        self.remember_login = tk.BooleanVar(value=self.preferences.get("remember_login", True))
+        if self.remember_login.get(): self.client.restore_session()
         self.path_var = tk.StringVar(value=self.preferences.get("game_path", ""))
         self.status = tk.StringVar(value="準備就緒 · 請選擇遊戲目錄並檢查版本")
         self.release_var = tk.StringVar(); self.author_var = tk.StringVar(value="全部作者")
@@ -88,7 +90,7 @@ class App(tk.Tk):
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
         self.navigation = ttk.Frame(self, padding=(24, 0)); self.navigation.pack(fill="x")
         self.nav_buttons = {}
-        self.tabs = ttk.Notebook(self); self.tabs.pack(fill="both", expand=True, padx=22)
+        self.tabs = ttk.Notebook(self, style="Main.TNotebook"); self.tabs.pack(fill="both", expand=True, padx=22)
         self.tabs.bind("<<NotebookTabChanged>>", self.sync_navigation)
         self.scroll_pages = []
         self.player = self.add_scroll_page("漢化管理")
@@ -112,8 +114,9 @@ class App(tk.Tk):
         if self.client.base:
             self.after(250, self.refresh)
 
-    def add_scroll_page(self, title):
-        page = ttk.Frame(self.tabs)
+    def add_scroll_page(self, title, notebook=None):
+        notebook = self.tabs if notebook is None else notebook
+        page = ttk.Frame(notebook)
         canvas = tk.Canvas(page, background=BG, highlightthickness=0, borderwidth=0)
         bar = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=bar.set)
@@ -138,7 +141,7 @@ class App(tk.Tk):
             resized()
         content.bind("<Configure>", resized)
         canvas.bind("<Configure>", width_changed)
-        self.tabs.add(page, text=title)
+        notebook.add(page, text=title)
         self.scroll_pages.append((page, canvas, content))
         return content
 
@@ -177,7 +180,7 @@ class App(tk.Tk):
         if self.busy:
             self.status.set("作業進行中，請等待驗證或檔案復原完成再關閉。")
             return
-        atomic_json(self.preferences_path, {"game_path": self.path_var.get()})
+        atomic_json(self.preferences_path, {"game_path": self.path_var.get(), "remember_login": self.remember_login.get()})
         self.destroy()
 
     def destroy(self):
@@ -304,12 +307,18 @@ class App(tk.Tk):
 
     def refresh(self):
         def work():
+            user = None
+            if self.client.token:
+                try: user = self.client.request("/me")
+                except APIError as exc:
+                    if exc.status != 401: raise
+                    self.client.forget_session(); self.client.token = ""
             cat = self.client.catalog()
-            publications = self.client.request("/publications") if self.client.token else []
+            publications = self.client.request("/publications") if user else []
             health = self.client.request("/health")
-            return cat, publications, health
+            return cat, publications, health, user
         def done(result):
-            cat, self.publications, health = result
+            cat, self.publications, health, user = result
             self.auth_providers = set(health.get("providers", [])); self.auth_checked = True
             self.update_auth_controls()
             self.cat = cat
@@ -318,10 +327,10 @@ class App(tk.Tk):
             self.author_box["values"] = ["全部作者"] + authors
             self.render_releases(); self.render_tools()
             self.status.set("可信版本清單已更新；" + ("推薦版本：" + cat["recommended"] if cat["recommended"] else "尚無推薦版本"))
-            if self.user:
-                if not hasattr(self, "author_tab"):
-                    self.logged_in(self.user)
-                self.render_release_admin()
+            if user:
+                self.logged_in(user); self.render_release_admin()
+            elif self.user and not self.client.token:
+                self.clear_local_login()
         self.job("下載並驗證版本清單…", work, done)
 
     def render_releases(self):
@@ -439,16 +448,20 @@ class App(tk.Tk):
             button = ttk.Button(row, text="開啟" if tool["type"] == "web" else "下載", command=self.guard(lambda t=tool: self.open_url(t["url"]))); button.pack(side="right")
             ttk.Label(self.tools, text=tool["description"] + "  " + tool.get("notes", ""), foreground=MUTED, wraplength=730).pack(anchor="w", pady=(0, 8))
 
-    def open_url(self, url):
+    def open_url_validate(self, url):
         p = urlsplit(url)
         require(p.scheme == "https" and p.hostname and not p.username and not p.password, "只允許 HTTPS 網址")
-        webbrowser.open(url)
+        return url
+
+    def open_url(self, url):
+        webbrowser.open(self.open_url_validate(url))
 
     def build_settings(self):
         ttk.Label(self.settings, text="帳號與作者授權", style="Section.TLabel").pack(anchor="w", pady=(2, 8))
         ttk.Label(self.settings, text="一般玩家免登入；發布與管理功能於授權後顯示。", foreground=MUTED).pack(anchor="w", pady=(0, 12))
         self.auth_status = ttk.Label(self.settings, text="○ 未登入 · 玩家模式", foreground=MUTED, font=("Microsoft JhengHei UI", 12, "bold"))
-        self.auth_status.pack(anchor="w", pady=(0, 12))
+        self.auth_status.pack(anchor="w", pady=(0, 8))
+        ttk.Checkbutton(self.settings,text="記住登入（Windows 帳號加密，最長 30 天）",variable=self.remember_login,command=self.guard(self.change_remember_login)).pack(anchor="w",pady=(0,8))
         row = ttk.Frame(self.settings); row.pack(fill="x")
         self.login_buttons = {provider: self.button(row, title + " 登入", lambda p=provider: self.login(p)) for provider, title in (("discord", "Discord"), ("google", "Google"))}
         self.logout_button = self.button(row, "登出", self.logout)
@@ -500,6 +513,11 @@ class App(tk.Tk):
             text, color = "○ 未登入 · 玩家模式", MUTED
         self.auth_status.configure(text=text, foreground=color)
 
+    def change_remember_login(self):
+        if self.remember_login.get(): self.client.remember_session()
+        else: self.client.forget_session()
+        atomic_json(self.preferences_path,{"game_path":self.path_var.get(),"remember_login":self.remember_login.get()})
+
     def cancel_login(self):
         if self.auth_pending:
             self.login_cancel.set()
@@ -545,12 +563,22 @@ class App(tk.Tk):
                     self.job("取消登入…", revoke, lambda _: self.status.set("已取消登入"))
                     return
                 self.client.token = token
+                remember_failed=False
+                if self.remember_login.get():
+                    try: self.client.remember_session()
+                    except Exception: self.remember_login.set(False);remember_failed=True
                 self.logged_in(user)
+                if remember_failed:self.status.set("登入成功，但 Windows 加密儲存失敗；本次僅保留到關閉程式。")
             self.job("請在瀏覽器完成登入，管理器會自動接收結果…", poll, accepted)
         self.job("建立安全登入流程…", lambda: self.client.start_login(provider, link), done)
 
     def logged_in(self, user):
         self.auth_pending = False
+        signature=(bool(user['admin']),tuple(sorted(user['grant'].get('components',[]))))
+        if hasattr(self,'author_tab') and signature!=getattr(self,'author_role_signature',None):
+            self.tabs.forget(self.author_tab);self.author_tab.destroy();del self.author_tab
+            self.sync_navigation()
+        self.author_role_signature=signature
         self.user = user
         self.update_auth_controls()
         self.account_code.set(user["uid"])
@@ -564,15 +592,23 @@ class App(tk.Tk):
             self.sync_navigation()
             self.build_author()
 
+    def clear_local_login(self):
+        self.client.token = ""; self.user = None; self.identity.configure(text="玩家免登入")
+        self.client.forget_session(); self.account_code.set("尚未登入")
+        if hasattr(self, "author_tab"):
+            self.tabs.forget(self.author_tab); self.author_tab.destroy(); del self.author_tab
+        self.sync_navigation(); self.update_auth_controls()
+
     def logout(self):
-        require(self.user is not None, "目前尚未登入")
-        def done(result):
-            self.client.token = ""; self.user = None; self.identity.configure(text="玩家免登入")
-            self.account_code.set("尚未登入")
-            if hasattr(self, "author_tab"):
-                self.tabs.forget(self.author_tab); self.author_tab.destroy(); del self.author_tab
-            self.sync_navigation(); self.update_auth_controls(); self.status.set("已登出 · 玩家模式")
-        self.job("登出…", lambda: self.client.request("/logout", {}), done)
+        require(self.user is not None,"目前尚未登入")
+        def work():
+            try: self.client.request("/logout",{})
+            except Exception: return False
+            return True
+        def done(revoked):
+            self.clear_local_login()
+            self.status.set("已登出 · 玩家模式" if revoked else "已清除本機登入；遠端撤銷失敗，伺服器登入將於期限到期後失效。")
+        self.job("登出…",work,done)
 
     def redeem(self):
         code = self.code.get().strip()
@@ -584,27 +620,35 @@ class App(tk.Tk):
         self.job("兌換一次性授權碼…", work, done)
 
     def build_author(self):
-        inner = ttk.Notebook(self.author_tab); inner.pack(fill="both", expand=True)
-        publish = ttk.Frame(inner, padding=10); inner.add(publish, text="發布版本")
-        history = ttk.Frame(inner, padding=10); inner.add(history, text="歷史管理")
+        toolbar = ttk.Frame(self.author_tab); toolbar.pack(fill="x", pady=(0, 8))
+        ttk.Label(toolbar, text="選擇發布檔案 → 填寫備註 → 發布", foreground=GOLD).pack(side="left")
+        self.button(toolbar, "其他管理 ▾", self.toggle_author_management)
+        inner = ttk.Notebook(self.author_tab); inner.pack(fill="both", expand=True); self.author_inner = inner
+        publish = self.add_scroll_page("發布版本",inner); publish_tab=inner.tabs()[0]
+        history = self.add_scroll_page("歷史管理",inner)
         row = ttk.Frame(publish); row.pack(fill="x")
-        self.button(row, "匯入整合 ZIP／IPF", self.pick_bundle)
-        self.button(row, "附加修改明細 XLSX", self.pick_details)
-        self.button(row, "清空匯入", self.clear_import)
-        self.bundle_label = ttk.Label(row, text="尚未匯入", foreground=MUTED); self.bundle_label.pack(side="left")
+        self.button(row, "選擇發布檔案", self.pick_bundle)
+        self.button(row, "清空", self.clear_import)
+        self.bundle_label = ttk.Label(row, text="拖入 dictionary.ipf 或本次更新的元件", foreground=MUTED, wraplength=500); self.bundle_label.pack(side="left", padx=6)
         self.publish_component_frame = ttk.Frame(publish); self.publish_component_frame.pack(fill="x", pady=(6, 0))
-        form = ttk.Frame(publish); form.pack(fill="x", pady=10)
         self.pub_vars = {k: tk.StringVar() for k in ("id", "base", "game_builds", "compatibility")}
-        for i, (key, label) in enumerate((("id", "發布版本"), ("base", "沿用整體版本"), ("game_builds", "適用遊戲版本（逗號分隔）"), ("compatibility", "相容群組"))):
-            rownum, col = divmod(i, 2)
-            ttk.Label(form, text=label).grid(row=rownum * 2, column=col, sticky="w", padx=4)
-            ttk.Entry(form, textvariable=self.pub_vars[key]).grid(row=rownum * 2 + 1, column=col, sticky="ew", padx=4, pady=(3, 8)); form.columnconfigure(col, weight=1)
-        ttk.Label(publish, text="發布備註", foreground=GOLD).pack(anchor="w")
-        self.pub_notes = tk.Text(publish, height=4, bg=SURFACE, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word"); self.pub_notes.pack(fill="x", pady=5)
-        self.preview = tk.Text(publish, height=5, bg=PANEL, fg=MUTED, relief="flat", wrap="word"); self.preview.pack(fill="both", expand=True, pady=5)
-        row = ttk.Frame(publish); row.pack(fill="x", pady=6)
-        self.button(row, "預覽元件與沿用版本", self.preview_publish); self.button(row, "確認發布", self.publish)
-        self.publish_ready = None; self.extra_details = None
+        row = ttk.Frame(publish); row.pack(fill="x", pady=10)
+        ttk.Label(row, text="發布版本", foreground=GOLD).pack(side="left", padx=(0, 10))
+        ttk.Entry(row, textvariable=self.pub_vars['id'], width=28).pack(side="left")
+        self.button(row, "進階設定 ▾", self.toggle_publish_advanced)
+        self.pub_auto_label = ttk.Label(publish, foreground=MUTED, wraplength=700); self.pub_auto_label.pack(anchor="w", pady=(0, 8))
+        self.pub_advanced = ttk.Frame(publish)
+        for i,(key,label) in enumerate((("base","沿用版本"),("game_builds","適用遊戲版本"),("compatibility","相容群組"))):
+            ttk.Label(self.pub_advanced,text=label).grid(row=i,column=0,sticky="w",padx=(0,10),pady=3)
+            ttk.Entry(self.pub_advanced,textvariable=self.pub_vars[key]).grid(row=i,column=1,sticky="ew",pady=3)
+        self.pub_advanced.columnconfigure(1,weight=1)
+        self.pub_notes_heading=ttk.Label(publish,text="發布備註",foreground=GOLD);self.pub_notes_heading.pack(anchor="w")
+        self.pub_notes=tk.Text(publish,height=4,bg=SURFACE,fg=TEXT,insertbackground=TEXT,relief="flat",wrap="word");self.pub_notes.pack(fill="x",pady=5)
+        self.preview=tk.Text(publish,height=5,bg=BG,fg=MUTED,relief="flat",wrap="word");self.preview.pack(fill="x",pady=5)
+        row=ttk.Frame(publish);row.pack(fill="x",pady=6)
+        self.button(row,"預覽",self.preview_publish);self.button(row,"發布版本",self.publish).configure(style="Primary.TButton")
+        self.publish_ready=None;self.extra_details=None
+        self.apply_publication_defaults()
         self.history_tree = ttk.Treeview(history, columns=("author", "state", "components"), show="tree headings", height=10)
         self.history_tree.heading("#0", text="版本"); self.history_tree.column("#0", width=210)
         for key, title in (("author", "作者"), ("state", "狀態"), ("components", "元件")):
@@ -620,12 +664,30 @@ class App(tk.Tk):
             self.build_admin(inner)
         ttk.Label(history, text="修改備註會使用「發布版本」頁籤的備註欄內容。", foreground=MUTED).pack(anchor="w")
         self.render_release_admin()
+        self.author_extra_tabs=[(tab,inner.tab(tab,'text')) for tab in inner.tabs() if tab!=publish_tab]
+        for tab,_ in self.author_extra_tabs:inner.forget(tab)
+
+    def toggle_author_management(self):
+        visible=len(self.author_inner.tabs())>1
+        for tab,title in self.author_extra_tabs:
+            if visible:self.author_inner.forget(tab)
+            else:self.author_inner.add(tab,text=title)
+
+    def toggle_publish_advanced(self):
+        if self.pub_advanced.winfo_manager():self.pub_advanced.pack_forget()
+        else:self.pub_advanced.pack(fill="x",pady=(0,8),before=self.pub_notes_heading)
+
+    def apply_publication_defaults(self,imported_version=None):
+        if not self.cat or not hasattr(self,'pub_vars'):return
+        from .publishing_defaults import publication_defaults
+        defaults=publication_defaults(self.cat,self.user or {},self.path_var.get(),imported_version)
+        for key,value in defaults.items():
+            if not self.pub_vars[key].get() or key=='id' and imported_version:self.pub_vars[key].set(value)
+        self.pub_auto_label.configure(text="遊戲版本："+(self.pub_vars['game_builds'].get() or "尚未登錄，完成遊戲版本設定後即可發布")+"  ·  未更新元件自動沿用相容版本")
 
     def pick_bundle(self):
-        path = filedialog.askopenfilename(filetypes=[("漢化封包", "*.zip *.ipf")])
-        if not path:
-            return
-        self.import_path(path)
+        paths=filedialog.askopenfilenames(title="選擇本次要發布的 IPF",filetypes=[("IPF／既有 ZIP","*.ipf *.zip")])
+        if paths:self.import_paths(paths)
 
     def enable_file_drop(self):
         from .drop import enable_drop
@@ -641,16 +703,16 @@ class App(tk.Tk):
         if self.busy:
             self.status.set("請等待目前作業完成再拖入檔案。")
             return
-        if len(paths) != 1:
-            self.status.set("請一次拖入一個整合 ZIP 或 IPF。")
-            return
         self.tabs.select(self.author_tab)
-        self.guard(lambda: self.import_path(paths[0]))()
+        self.guard(lambda:self.import_paths(paths))()
 
-    def import_path(self, path):
+    def import_path(self,path):
+        return self.import_paths([path])
+
+    def import_paths(self,paths):
         def done(bundle):
             previous = self.bundle or {"files": {}, "details": None, "version": None}
-            self.bundle = {"files": {**previous["files"], **bundle["files"]}, "details": bundle["details"] or previous["details"], "version": bundle["version"] or previous["version"]}
+            self.bundle = {"files": {**previous["files"], **bundle["files"]}, "details": None, "version": bundle["version"] or previous["version"]}
             self.publish_ready = None
             self.bundle_label.configure(text="、".join(self.bundle["files"]))
             for child in self.publish_component_frame.winfo_children(): child.destroy()
@@ -659,13 +721,17 @@ class App(tk.Tk):
             for name in self.bundle["files"]:
                 var = tk.BooleanVar(value=True); self.publish_component_vars[name] = var
                 ttk.Checkbutton(self.publish_component_frame, text=name, variable=var).pack(side="left", padx=5)
-            if bundle["version"]:
-                self.pub_vars["id"].set(bundle["version"])
-            if self.cat and self.cat.get("recommended"):
-                self.pub_vars["base"].set(self.cat["recommended"])
+            self.apply_publication_defaults(bundle["version"])
             self.status.set("匯入成功，僅辨識安裝 IPF；日期備存檔與 XLSX 不會裝入遊戲。")
         allowed = [Path(c["target"]).name for c in self.cat["components"].values()]
-        self.job("檢查封包結構與版本…", lambda: import_bundle(path, allowed), done)
+        def work():
+            merged={"files":{},"details":None,"version":None}
+            for path in paths:
+                bundle=import_bundle(path,allowed)
+                require(not set(merged['files']) & set(bundle['files']),"本次選取的檔案含重複元件")
+                merged['files'].update(bundle['files']);merged['version']=bundle['version'] or merged['version']
+            return merged
+        self.job("檢查本次發布檔案…",work,done)
 
     def clear_import(self):
         self.bundle = None; self.extra_details = None; self.publish_ready = None; self.publish_component_vars = {}
@@ -680,7 +746,7 @@ class App(tk.Tk):
             self.status.set("已附加修改明細：" + Path(path).name)
 
     def publish_request(self):
-        require(self.bundle and self.cat, "請先取得版本清單並匯入 ZIP／IPF")
+        require(self.bundle and self.cat, "請先選擇本次發布的 IPF")
         request = {k: v.get().strip() for k, v in self.pub_vars.items()}
         request["game_builds"] = [x.strip() for x in request["game_builds"].split(",") if x.strip()]
         request["notes"] = self.pub_notes.get("1.0", "end").strip()
@@ -701,7 +767,7 @@ class App(tk.Tk):
         require(updates, "請勾選至少一個本次更新元件")
         base = next((x for x in self.cat["releases"] if x["id"] == r["base"]), None)
         require(not r["base"] or base and not base["withdrawn"], "沿用來源無效")
-        require(r["id"] and r["game_builds"] and r["compatibility"], "請填寫版本、適用遊戲版本與相容群組")
+        require(r["id"] and r["game_builds"] and r["compatibility"], "尚未取得可用的遊戲版本設定，請先完成遊戲版本驗證")
         lines = ["更新：" + self.cat["components"][cid]["name"] for cid in updates]
         if base:
             for cid, vid in base["components"].items():
@@ -709,7 +775,7 @@ class App(tk.Tk):
                     v = next(v for v in self.cat["versions"] if v["id"] == vid)
                     require(not v["withdrawn"] and v["compatibility"] == r["compatibility"] and all(b in v["game_builds"] for b in r["game_builds"]), "沿用元件相容性不符")
                     lines.append("沿用：" + self.cat["components"][cid]["name"] + " / " + v["version"] + " / " + v["author"])
-        lines.append("修改明細：" + ("已附加" if self.extra_details or self.bundle.get("details") else "無"))
+        lines.append("只發布本次更新的安裝檔案，不包含日期備存或修改明細。")
         self.preview.delete("1.0", "end"); self.preview.insert("1.0", "\n".join(lines))
         self.publish_ready = (r, updates)
         self.status.set("預覽完成，確認內容後可發布。伺服器會再次驗證權限與相容性。")
@@ -717,7 +783,7 @@ class App(tk.Tk):
     def publish(self):
         self.preview_publish()
         r, updates = self.publish_ready
-        details = self.extra_details or self.bundle.get("details")
+        details = None
         def work():
             r["updates"] = {cid: self.client.request("/upload/" + cid + "/ipf", raw=data)["sha256"] for cid, data in updates.items()}
             if details:
@@ -748,6 +814,8 @@ class App(tk.Tk):
         self.job("更新版本狀態…", lambda: self.client.request("/release", b), lambda _: self.refresh())
 
     def build_admin(self, inner):
+        from .admin_forms import AdminForms
+        self.admin_forms = AdminForms(inner, self); inner.add(self.admin_forms, text="管理中心")
         tab = ttk.Frame(inner, padding=10); inner.add(tab, text="作者授權")
         row = ttk.Frame(tab); row.pack(fill="x")
         self.invite_name = tk.StringVar(); self.invite_days = tk.StringVar(value="7"); self.author_days = tk.StringVar(value="365")
@@ -837,7 +905,7 @@ class App(tk.Tk):
                 self.status.set("目前已是最新版本。")
                 return
             from .updater import launch_helper
-            atomic_json(self.preferences_path, {"game_path": self.path_var.get()})
+            atomic_json(self.preferences_path, {"game_path": self.path_var.get(), "remember_login": self.remember_login.get()})
             launch_helper(plan)
             self.status.set("更新已驗證，即將重新啟動管理器…")
             self.after(100, self.destroy)

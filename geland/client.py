@@ -10,6 +10,11 @@ from urllib.parse import urlsplit
 from .core import SafetyError, atomic_json, canonical, download, https_url, read_json, verify_catalog
 
 
+class APIError(SafetyError):
+    def __init__(self,message,status):
+        super().__init__(message); self.status=status
+
+
 class Client:
     def __init__(self, config, home=None):
         self.config = config
@@ -17,7 +22,7 @@ class Client:
         self.hosts = config.get("download_hosts", [])
         self.home = Path(home or os.environ.get("GELAND_CLIENT_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "GElandManager")
         self.home.mkdir(parents=True, exist_ok=True)
-        self.token = ""  # Deliberately memory-only. No bearer token in plain-text settings.
+        self.token = ""  # Optional Windows per-user DPAPI persistence.
 
     def request(self, path, payload=None, raw=None):
         if not self.base:
@@ -44,7 +49,23 @@ class Client:
                 error = json.loads(exc.read(4096)).get("error", "伺服器拒絕請求")
             except (ValueError, AttributeError):
                 error = "伺服器拒絕請求"
-            raise SafetyError(error) from exc
+            raise APIError(error,exc.code) from exc
+
+    def session_identity(self):
+        return self.base + self.config.get("public_key", "")
+
+    def restore_session(self):
+        from .session_store import load
+        self.token = load(self.home,self.session_identity()) if self.base else ""
+        return bool(self.token)
+
+    def remember_session(self):
+        from .session_store import save
+        if self.token and self.base: save(self.home,self.session_identity(),self.token)
+
+    def forget_session(self):
+        from .session_store import forget
+        forget(self.home,self.session_identity())
 
     def catalog_document(self):
         key = self.config.get("public_key", "")

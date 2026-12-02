@@ -96,3 +96,14 @@ Desktop has explicit signed-out/pending/signed-in role status. Provider availabi
 
 ## Google linked; short-window clipping fixed (2026-12-02)
 Official Google Web JSON imported via safe importer and Worker secrets configured. Live /health includes discord and google; Google authorize URL, official callback, scope openid profile, PKCE S256 verified. After owner completed binding, read-only D1 query confirmed both provider identities belong to the same existing owner UID (no email matching or extra admin identity grant). Desktop now caps initial size to screen, permits 540px minimum height where available, reserves bottom status before expandable content, wraps status text, and uses scrollable primary pages with responsive paragraph wrapping. Ten native UI tests passed including 540/600/760px footer visibility and reaching last settings paragraph. Local delivery dist/ui-refresh-9/GElandManager.exe. GitHub publishing credentials and actual game install tests remain pending.
+
+
+## 最新指示與 0.3.0 交付（2026-12-02；以下優先於歷史記錄）
+使用者明確改為「發布只要 dictionary.ipf 或本次取代的元件，不用整合包與明細；其他管理較少用」，並明確選擇「記住登入 30 天」。已取消正式 GEland 發布必填 XLSX；日常 EXE 不會上傳備存、ZIP 或明細。舊 ZIP 匯入相容性保留，只辨識安裝 IPF。
+發布頁自動帶入日期流水版本、相容的沿用版本與遊戲版本；未知本機指紋不會自動指定不相容版本。主頁只留選檔、版本、備註與發布；技術欄位藏在進階設定，歷史與授權等藏在其他管理。修正全域 Notebook 樣式造成內部管理分頁不見的問題。新增管理中心表單：工具新增/編輯/排序/上下架、作者有效期與權限/撤銷、已審查元件規則與本體 EXE 發布；JSON 僅保留進階用途。
+登入以 Windows 使用者綁定 DPAPI 儲存於 LocalAppData 下的 session-<deployment hash>.dpapi，沒有明文 token；改 server session 30 天。每次啟動/重新整理會透過 /me 重查身分與授權，401 清除儲存，權限撤銷隱藏管理頁，登出要求遠端撤銷並清除本機；無法連線時明確說明遠端尚未撤銷。使用者第一次換到此版須登入一次，新登入才能取得 30 天期限；舊 8 小時 session 不會被偷改期限。此改動先被自動審核攔下，取得使用者明確 30 天回覆後才實作與部署，Worker version 92575e35-d4b1-43c4-b558-b6775d0f73bb。
+今日 dictionary.ipf 與 dictionary_20261202GEland1.ipf 一致，SHA-256 669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc，22,949,375 bytes，7 資源通過。既有 ZIP 三檔全部與當日來源一致，但依新指示不作日常發布產物。XLSX 唯讀檢查：4 分頁共 984 筆，修正後文字全部與字典相符，無重複/未修改列；未取得緊接上版基準，不能宣稱全量 diff 完整驗證。原檔與試算表均未改。
+真實 IPF 獨立複本 9 項安裝/更新/回退/故障復原通過（real-ipf-copy-acceptance.json）。使用者正常關閉遊戲後，實際遊戲目錄也完成 6 項檔案驗收，字典與管理目錄已恢復驗收前原狀，原廠指紋不變（game-directory-file-acceptance.json）。本機驗收的 restore_approved 僅用於受控檔案測試，沒有上傳到正式 catalog；遊戲內英文、中文聊天、玩家 ID 人工顯示驗收仍待使用者回覆，不能逕將 restore_approved 設 true。
+0.3.0 本機 EXE dist/v0.3.0/GElandManager.exe 已 frozen 啟動。Python 91：90 通過、1 symlink 跳過；Workers 31 全過。重複測試根視窗仍會有 Tk ThemeChanged 清理警告，測試不失敗。證據 release-0.3-verification.json。
+待必要帳號操作：scripts/setup_publisher_app.py 已啟動一次性 loopback 服務，URL 與 expiry 在 runtime/production/github-app-setup/setup.json（不是公開憑證）；使用者需在官方 GitHub 建立 App 並 Only select repositories 僅選 geland-updater。服務僅申請 Contents/Actions write + Metadata read，拒絕其他儲存庫與額外權限；不使用 CLI OAuth Token 作 Worker 密鑰。成功後產生 runtime/production/github-app-input.json，再用 configure_worker_secrets.py 安全部署。尚未收到回呼，不能宣稱已授權或已上架。
+電腦控制工具仍因 Windows sandbox helper setup refresh 失敗；不要反覆要求重啟或繞過原生工具安全限制。尚待：GitHub App 真實上傳/發布、正式本體更新清單、正式遊戲畫面/聊天/ID 驗收；必要時需新版本登入後用 DPAPI 合法會話執行管理 API，勿偽造管理者身份。

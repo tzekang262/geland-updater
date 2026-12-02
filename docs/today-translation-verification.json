@@ -1,0 +1,29 @@
+{
+  "version": "20261202GEland1",
+  "sheets": [
+    {
+      "name": "角色技能",
+      "changed_rows": 269
+    },
+    {
+      "name": "角色戒指",
+      "changed_rows": 316
+    },
+    {
+      "name": "姿勢書",
+      "changed_rows": 348
+    },
+    {
+      "name": "新增活動",
+      "changed_rows": 51
+    }
+  ],
+  "mismatches": [],
+  "duplicates": [],
+  "unchanged_rows": [],
+  "listed_rows": 984,
+  "text_entries": 270013,
+  "xlsx_sha256": "6063969a64427e1376fb64f781c2fb6b08fa744fd33beb7c0373a248f89914f0",
+  "all_listed_changes_match_dictionary": true,
+  "previous_release_full_diff_verified": false
+}

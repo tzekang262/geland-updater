@@ -129,3 +129,43 @@ class UITests(Fixture):
                 canvas.yview_moveto(1); self.app.update()
                 last = content.winfo_children()[-1]
                 self.assertLessEqual(last.winfo_rooty()+last.winfo_height(),canvas.winfo_rooty()+canvas.winfo_height()+1)
+
+    def test_daily_release_hides_advanced_controls_and_other_management(self):
+        self.app.logged_in({"uid":"admin","admin":True,"grant":{}})
+        self.assertEqual(len(self.app.author_inner.tabs()),1)
+        self.assertFalse(self.app.pub_advanced.winfo_manager())
+        self.app.toggle_author_management()
+        self.assertGreater(len(self.app.author_inner.tabs()),1)
+        self.app.toggle_author_management()
+        self.assertEqual(len(self.app.author_inner.tabs()),1)
+        self.app.toggle_publish_advanced()
+        self.assertEqual(self.app.pub_advanced.winfo_manager(),'pack')
+
+    def test_remembered_session_is_checked_on_refresh_and_expired_session_is_removed(self):
+        from geland.client import APIError
+        self.app.client.token='expired-test-session'
+        def request(path,*args):
+            if path=='/me':raise APIError('expired',401)
+            if path=='/health':return {'providers':['discord','google']}
+            raise AssertionError(path)
+        with patch.object(self.app.client,'request',side_effect=request),patch.object(self.app.client,'catalog',return_value=self.cat),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.refresh()
+        self.assertEqual(self.app.client.token,'')
+        self.assertIsNone(self.app.user)
+
+    def test_revoked_authorization_removes_existing_management_pages(self):
+        self.app.logged_in({'uid':'owner','admin':True,'grant':{}})
+        self.assertTrue(hasattr(self.app,'author_tab'))
+        self.app.logged_in({'uid':'owner','admin':False,'grant':{}})
+        self.assertFalse(hasattr(self.app,'author_tab'))
+        self.assertEqual(len(self.app.tabs.tabs()),3)
+
+    def test_publishing_form_scrolls_in_a_short_window(self):
+        self.app.logged_in({'uid':'owner','admin':True,'grant':{}})
+        self.app.tabs.select(self.app.author_tab)
+        self.app.geometry('790x540');self.app.update()
+        tab=self.app.author_inner.select()
+        _,canvas,content=next(p for p in self.app.scroll_pages if str(p[0])==tab)
+        canvas.yview_moveto(1);self.app.update()
+        last=content.winfo_children()[-1]
+        self.assertLessEqual(last.winfo_rooty()+last.winfo_height(),canvas.winfo_rooty()+canvas.winfo_height()+1)

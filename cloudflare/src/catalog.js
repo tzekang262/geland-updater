@@ -81,7 +81,6 @@ export function validatePublication(cat, request, user) {
     const v=cat.versions.find(v=>v.id===vid);
     requireThat(v && !v.withdrawn && v.compatibility===request.compatibility && request.game_builds.every(b=>v.game_builds.includes(b)),'沿用元件不相容');
   }
-  if(/^\d{8}GEland\d+$/.test(request.id) && user.admin && request.updates.text) requireThat(HASH.test(request.details||''),'正式 GEland 文字整合版需附本次修改明細 XLSX');
   return inherited;
 }
 export function releaseAction(cat, rid, action, user, notes) {

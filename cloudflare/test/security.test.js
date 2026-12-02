@@ -70,3 +70,16 @@ test('account returns only its verified provider names without exposing subjects
  const f=await fixture(t);await f.store.q('INSERT INTO identities(provider,subject,uid) VALUES(?,?,?)','google','private-google-subject','author').run();
  const user=await f.store.userById('author');assert(user.providers.includes('google'));assert(!JSON.stringify(user).includes('private-google-subject'));
 });
+
+test('remembered sessions expire after the approved 30 days and remain revocable',async t=>{
+ const f=await fixture(t),token=await f.store.session('author');
+ const row=await f.store.row('SELECT expires FROM sessions WHERE hash=?',await hash(token));
+ assert(Math.abs(row.expires-now()-30*86400)<=1);
+ await f.store.q('DELETE FROM sessions WHERE hash=?',await hash(token)).run();
+ await assert.rejects(f.store.user(token));
+});
+test('formal single IPF release no longer requires an XLSX attachment',async t=>{
+ const f=await fixture(t),cat=await f.store.catalog();
+ const {validatePublication}=await import('../src/catalog.js');
+ assert.doesNotThrow(()=>validatePublication(cat,{id:'20261202GEland1',updates:{text:'a'.repeat(64)},game_builds:[cat.game_builds[0].id],compatibility:'group1',notes:'單檔發布'},f.admin));
+});

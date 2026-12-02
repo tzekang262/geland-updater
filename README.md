@@ -66,3 +66,7 @@ CI 測試 Python、Workers／D1，並自動編譯 Windows EXE。v* 標籤產生�
 
 
 本體更新支援：可信版本清單提示新版後，點擊即可下載驗證、關閉原程式、替換並重新啟動。更新助手保留舊版 EXE，新版啟動失敗會還原並重啟舊版。需 EXE 所在資料夾有寫入權限；原始碼模式不會自動替換。正式公開更新須先完成發布授權並發布 manager_update。驗證紀錄見 docs/self-update-verification.json。
+
+
+### 0.3.0 發布操作調整
+選擇 dictionary.ipf 或本次更新元件，填備註後發布；版本與相容資訊自動帶入，進階管理預設收起。不再要求 ZIP、備存檔或 XLSX。可勾記住登入：以 Windows 使用者 DPAPI 加密，最長 30 天，啟動重新驗證權限；第一次使用新版仍需登入一次。0.3.0 驗證與未完成項目見 docs/release-0.3-verification.json 和 docs/HANDOFF.md 最新節。

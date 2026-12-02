@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02",
+  "real_game_directory_written": false,
+  "game_display_chat_id_tested": false,
+  "restore_approval_only_for_disposable_copy": true,
+  "dictionary_sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+  "checks": {
+    "first_install": true,
+    "update": true,
+    "component_rollback": true,
+    "unchecked_component_preserved": true,
+    "download_failure_preserves_install": true,
+    "write_failure_rollback": true,
+    "original_overlay_restore": true,
+    "original_backup_immutable": true,
+    "reinstall_after_restore": true
+  },
+  "source_fingerprints_unchanged": true
+}

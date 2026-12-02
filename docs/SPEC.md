@@ -51,3 +51,9 @@ OAuth 透過固定 provider token/userinfo 端點取得 subject。state 與 PKCE
 元件版本以 validation_policy_id 參照簽章清單 policies 中不可變的資源規則；規則按 SHA-256 去重，避免每一版重複存整份規則。管理者可更新未來規則，但不能改變既有安裝目標。歷史回退仍依當時規則驗證。
 
 上傳宣告的 SHA-256 只作為未驗證工作索引，必須等 Actions 重算並驗證通過；伺服器不信任作者自稱已驗證。內部回報 HMAC 涵蓋方法、路徑、時間、nonce 與 canonical JSON 雜湊，另檢查 job、commit、asset 與 policy，重送僅冪等處理。
+
+
+## 2026-12-02 最新確認（覆蓋早期相反規格）
+- 日常發布僅含本次更新的 dictionary.ipf 或已授權元件；XLSX、日期備存、整合 ZIP 不再必填或自動發布，既有整合 ZIP 只保留匯入相容性。
+- 自動填入發布版本、沿用與相容資訊；一般發布畫面保持精簡，進階與其他管理預設收起。
+- 使用者明確選擇記住登入 30 天：Windows 使用者 DPAPI 加密、伺服器只存 token hash、啟動重查權限、過期/登出清除、權限撤銷立即由伺服器攔截。玩家仍免登入。
