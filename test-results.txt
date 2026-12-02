@@ -24,6 +24,7 @@ test_text_update_reuses_map_no_download (test_system.InstallTests) ... ok
 test_unapproved_original_source_is_blocked (test_system.InstallTests) ... ok
 test_unknown_game_and_incompatible_component_blocked (test_system.InstallTests) ... ok
 test_unknown_original_never_becomes_original_backup (test_system.InstallTests) ... ok
+test_unmade_map_cannot_install_but_text_update_preserves_existing_map (test_system.InstallTests) ... ok
 test_whole_and_single_component_rollback (test_system.InstallTests) ... ok
 test_withdrawn_or_unknown_retained_component_blocks_mix (test_system.InstallTests) ... ok
 test_write_failure_rolls_back_all (test_system.InstallTests) ... ok
@@ -43,14 +44,17 @@ test_inheritance_and_withdrawal_cascade (test_system.ServiceTests) ... ok
 test_oauth_pkce_state_single_use_and_account_link (test_system.ServiceTests) ... ok
 test_oauth_provider_exchange_mocked (test_system.ServiceTests) ... ok
 test_one_time_code_hashed_at_rest (test_system.ServiceTests) ... ok
+test_only_admin_can_enable_component_without_changing_target (test_system.ServiceTests) ... ok
 test_pending_approval_recommend_withdraw (test_system.ServiceTests) ... ok
 test_tool_add_sort_unlist_and_permissions (test_system.ServiceTests) ... ok
 test_unauthorized_upload_and_wrong_component (test_system.ServiceTests) ... ok
+test_unmade_component_blocks_upload_and_previously_uploaded_publish (test_system.ServiceTests) ... ok
 test_author_and_admin_views_require_authorization (test_ui.UITests) ... ok
 test_player_components_fit_minimum_and_default_sizes (test_ui.UITests) ... ok
 test_three_player_menu_entries_and_component_defaults (test_ui.UITests) ... ok
+test_unmade_map_is_unselected_and_has_no_target (test_ui.UITests) ... ok
 
 ----------------------------------------------------------------------
-Ran 51 tests in 3.562s
+Ran 55 tests in 5.383s
 
 OK (skipped=1)

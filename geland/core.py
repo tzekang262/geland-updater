@@ -190,6 +190,7 @@ def resolve(catalog, release_id, selected, game_build, installed=None, overrides
     result = {}
     for cid in selected:
         require(cid in catalog["components"], "未授權元件")
+        require(catalog["components"][cid].get("publish_enabled", True), catalog["components"][cid].get("unavailable_reason", "此元件尚未開放安裝"))
         vid = overrides.get(cid, release["components"].get(cid))
         require(vid in versions, "找不到元件版本")
         v = versions[vid]

@@ -217,6 +217,9 @@ class App(tk.Tk):
             current = next((v for v in self.cat["versions"] if v["id"] == installed.get(cid)), None)
             ttk.Label(self.component_frame, text=(current["version"] + " / " + current["author"]) if current else "原廠／未安裝", foreground=MUTED).grid(row=row, column=1, sticky="w", padx=6)
             choices = [v for v in reversed(self.cat["versions"]) if v["component"] == cid and not v["withdrawn"]]
+            unavailable = not c.get("publish_enabled", True)
+            if unavailable:
+                choices = []
             if not choices:
                 selected.set(False); check.configure(state="disabled")
             labels = {v["version"] + " / " + v["author"]: v["id"] for v in choices}
@@ -227,8 +230,8 @@ class App(tk.Tk):
             box.grid(row=row, column=2, sticky="ew", padx=6); self.component_boxes[cid] = box
             state_label = ttk.Label(self.component_frame, foreground=GOLD)
             state_label.grid(row=row, column=3, sticky="w", padx=6)
-            def update_label(e=None, label=state_label, v=var, mapping=labels, now=installed.get(cid)):
-                label.configure(text="已是目標版本" if mapping.get(v.get()) == now else "需要更新" if mapping.get(v.get()) else "無可用版本")
+            def update_label(e=None, label=state_label, v=var, mapping=labels, now=installed.get(cid), disabled=unavailable):
+                label.configure(text="尚未提供" if disabled else "已是目標版本" if mapping.get(v.get()) is not None and mapping.get(v.get()) == now else "需要更新" if mapping.get(v.get()) else "無可用版本")
             box.bind("<<ComboboxSelected>>", update_label); update_label()
         text = "操作教學\n1. 選擇遊戲根目錄，關閉遊戲後檢查版本。\n2. 選擇整體版本與元件，按安裝／更新。\n3. 回退可選歷史版本；還原會使用對應遊戲版本的原廠備份。\n\n不更動 IES、字型、遊戲 EXE、聊天與玩家 ID 設定。\n"
         if release:
@@ -477,6 +480,7 @@ class App(tk.Tk):
                 continue
             cid = next((cid for cid, c in self.cat["components"].items() if Path(c["target"]).name == name), None)
             require(cid, "尚未登錄此元件")
+            require(self.cat["components"][cid].get("publish_enabled", True), self.cat["components"][cid].get("unavailable_reason", "此元件尚未開放發布"))
             validate_ipf(data, self.cat["components"][cid])
             updates[cid] = data
         require(updates, "請勾選至少一個本次更新元件")

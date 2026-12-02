@@ -2,7 +2,7 @@
 
 Windows 免安裝桌面程式、獨立元件版本管理與作者授權發布後端。介面為繁體中文，配色參考既有 [GEland 市場網站](https://tzekang262.github.io/geland-market/)。本專案未修改市場網站。
 
-**目前為 0.1.0 開發版本，尚未達到正式玩家發布條件。** 已有可執行程式、API、安裝交易與自動測試；不是只有介面示意。正式服務網址、公鑰、OAuth 帳號設定及遊戲內驗收尚未完成，未配置的 EXE 會停止線上安裝。
+**目前原始碼為 0.1.1 開發版本，尚未達到正式玩家發布條件。** 已有可執行程式、API、安裝交易與自動測試；不是只有介面示意。正式服務網址、公鑰、OAuth 帳號設定及遊戲內驗收尚未完成，未配置的 EXE 會停止線上安裝。
 
 [下載 0.1.0 開發預覽版](https://github.com/tzekang262/geland-updater/releases/tag/v0.1.0-preview.1)。GitHub Actions 的 51 項測試全部通過；正式發布的 EXE 已下載回本機通過 SHA-256 與啟動驗證。此版本尚未配置正式服務，因此不能線上安裝漢化。
 
@@ -45,7 +45,7 @@ EXE 產物：`dist/GElandManager.exe`，校驗碼：`dist/SHA256SUMS.txt`。單�
 - 原廠與漢化的來源 XML 及 LanguageSet 完全一致。
 - 工作區「原文」資料夾的 `dictionary.ipf` 本身含中文，不能視為原廠英文備份。
 - 還原設計採保留 `dictionary00000.ipf`，將已確認的漢化 `dictionary.ipf` 移至永久備份；此遊戲載入行為仍待管理者實測，候選設定的 `restore_approved` 為 `false`。
-- 世界地圖 IPF 為加密資源，目前內容驗證未支援，會阻擋其發布與安裝。不得關閉驗證來繞過。
+- 管理者確認本版**未製作中文世界地圖**；地圖漢化需修改圖片資源，不是字典文字。本版僅發布文字漢化，地圖保留為日後獨立元件，目前標示尚未提供並在上傳、發布、安裝入口阻擋。不得拿原廠 ui00041.ipf 充當中文地圖。
 
 檔案來源、雜湊與檢查結果見 [樣本報告](docs/samples/official-dictionary-verification.json)。原始遊戲檔及解密後 XML 不放入原始碼儲存庫。
 

@@ -18,7 +18,7 @@
 
 核心、桌面、SQLite 後端、OAuth/PKCE、作者授權、送審與發布、工具管理、原生文字 IPF 規則、交易日誌、自動測試、Docker 與 GitHub 工作流程。EXE 本機產物位於 dist，是否最新以 test-results 與 SHA256SUMS 為準。
 
-`client-config.json` 尚未配置正式 API／公鑰，故 EXE 不能線上安裝。此為刻意阻擋，不是網路錯誤。初始 server registry 使用已檢閱的文字 profile；地圖加密仍阻擋。勿把模擬用 DEFAULT_COMPONENTS 驗證規則當成真實遊戲規則。
+`client-config.json` 尚未配置正式 API／公鑰，故 EXE 不能線上安裝。此為刻意阻擋，不是網路錯誤。初始 server registry 使用已檢閱的文字 profile；管理者確認本版沒有製作中文地圖（它需要改圖片），map.publish_enabled=false。勿把模擬用 DEFAULT_COMPONENTS 驗證規則當成真實遊戲規則。
 
 ## GitHub 與外部設定
 
@@ -32,7 +32,7 @@ GitHub CLI 可攜版位於 runtime/tools/gh.exe，GH_CONFIG_DIR 指向 runtime/g
 
 1. 確認開發預覽 Releases 產物與最新文件；GitHub 首次測試／EXE 編譯已通過。
 2. 完成官方字典覆蓋層還原遊戲實測，才核准候選 build。遊戲若仍執行中，只能讀取。
-3. 解決世界地圖加密內容驗證，不能只看 ZIP 標頭或 SHA-256 就宣告資源正確。
+3. 本版只發布文字，**不要再把地圖當成目前缺少的製作工作**。日後管理者提供實際中文地圖圖片版，再實作對應資源驗證及獨立發布。
 4. 建立正式持久卷／TLS／反向代理限速部署；在外部帳號完成 OAuth 應用設定與 provider:subject 管理者綁定。
 5. 用真實後端發布 20261202GEland1，設定推薦，重新建置一次含固定正式公鑰的 EXE，再完成端到端驗收。
 6. 補齊 TESTS.md 的未完成項目；特別是 EXE 人工拖放／DPI、進階管理表單、XLSX 差異生成與原地自動更新。
@@ -44,3 +44,7 @@ runtime 內有研究解密副本與報告，不入 Git。只公開 docs/samples 
 ## 地圖後續研究線索
 
 原廠與目前遊戲 ui00041.ipf 都有 196 個相同 raw-name 資源，僅一筆 XML CRC 不同（原廠 72e45c1c、目前 a42b3fe4，現有大小 707 bytes）。以使用者提供的已審閱解密工具，在記憶體驗證這兩筆資源，大小與 CRC 均通過。尚未驗證所有 196 筆，也未建立正式資源規則，故程式仍阻擋加密地圖；不要把此研究線索說成地圖功能已完成。
+
+## 2026-12-02 管理者最新澄清
+
+中文地圖是修改圖片中的英文，本版沒有製作。兩份 UI 樣本唯一 XML 差異已確認只是 VersionInfo 的版本號（42.16.04 與 42.40.97），不是地圖中文化。現已用伺服器 publish_enabled 狀態與玩家端未提供狀態阻擋誤發布，保留日後元件擴充。

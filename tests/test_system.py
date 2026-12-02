@@ -251,6 +251,15 @@ class InstallTests(Fixture):
         with self.assertRaises(SafetyError):
             self.install("rb", ["text"])
 
+    def test_unmade_map_cannot_install_but_text_update_preserves_existing_map(self):
+        self.install()
+        self.cat["components"]["map"].update(publish_enabled=False, unavailable_reason="本版尚未製作中文地圖")
+        with self.assertRaisesRegex(SafetyError, "尚未製作"):
+            self.install("r2", ["map"])
+        self.install("r2", ["text"])
+        self.assert_file("map", self.payloads["m1"])
+        self.assert_file("text", self.payloads["t2"])
+
     def test_withdrawn_or_unknown_retained_component_blocks_mix(self):
         self.install()
         self.cat["versions"][1]["withdrawn"] = True
@@ -420,6 +429,32 @@ class ServiceTests(Fixture):
         self.service.release_action(self.author, first["id"], "withdraw")
         self.assertTrue(next(r for r in self.service.catalog()["releases"] if r["id"] == "r2")["withdrawn"])
         self.assertIsNone(self.service.catalog()["recommended"])
+
+    def test_unmade_component_blocks_upload_and_previously_uploaded_publish(self):
+        artifact = self.service.upload(self.admin, "map", self.payloads["m1"])
+        components = self.service.catalog()["components"]
+        components["map"].update(publish_enabled=False, unavailable_reason="本版尚未製作中文地圖")
+        self.service.configure(self.admin, "components", components)
+        with self.assertRaisesRegex(SafetyError, "尚未製作"):
+            self.service.upload(self.admin, "map", self.payloads["m1"])
+        with self.assertRaisesRegex(SafetyError, "尚未製作"):
+            self.service.publish(self.admin, {"id": "not-a-map-release", "updates": {"map": artifact["sha256"]}, "game_builds": ["test-build"], "compatibility": "group1"})
+        self.grant()
+        self.assertFalse(self.publish_text()["withdrawn"])
+        self.assertEqual(len(self.service.catalog()["releases"]), 1)
+
+    def test_only_admin_can_enable_component_without_changing_target(self):
+        components = self.service.catalog()["components"]
+        components["map"]["publish_enabled"] = False
+        with self.assertRaises(SafetyError):
+            self.service.configure(self.author, "components", components)
+        self.service.configure(self.admin, "components", components)
+        components["map"]["publish_enabled"] = True
+        self.service.configure(self.admin, "components", components)
+        self.assertTrue(self.service.catalog()["components"]["map"]["publish_enabled"])
+        components["map"]["target"] = "ge/other.ipf"
+        with self.assertRaises(SafetyError):
+            self.service.configure(self.admin, "components", components)
 
     def test_tool_add_sort_unlist_and_permissions(self):
         tools = [{"id": "tool", "name": "tool", "type": "web", "url": "https://example.com/", "order": 5, "active": True}]

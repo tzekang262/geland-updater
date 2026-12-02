@@ -51,6 +51,8 @@
     ],
     "required_resources": [
       "ui/worldmap.xml"
-    ]
+    ],
+    "publish_enabled": false,
+    "unavailable_reason": "本版尚未製作中文地圖（地圖漢化需修改圖片資源）；請勿將原廠 ui00041.ipf 當成漢化發布。"
   }
 }

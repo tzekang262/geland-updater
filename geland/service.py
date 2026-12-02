@@ -164,6 +164,9 @@ class Service:
         with self.db() as db:
             u = self.authorize(token, cid, db=db)
             cat = self.catalog(db)
+            if cid != "manager":
+                require(cid in cat["components"], "元件不存在")
+                require(cat["components"][cid].get("publish_enabled", True), cat["components"][cid].get("unavailable_reason", "此元件尚未開放發布"))
             if cid == "manager":
                 require(u["admin"] and kind == "exe" and len(data) > 64 and data[:2] == b"MZ", "管理器 EXE 只允許管理者上傳")
                 offset = int.from_bytes(data[60:64], "little")
@@ -207,6 +210,7 @@ class Service:
             require(SAFE_ID.fullmatch(compatibility), "相容群組無效")
             for cid, h in updates.items():
                 self.authorize(token, cid, db=db)
+                require(cid in cat["components"] and cat["components"][cid].get("publish_enabled", True), "此元件尚未製作或已停止發布")
                 artifact = db.execute("SELECT * FROM artifacts WHERE hash=? AND uid=? AND component=? AND kind='ipf'", (h, u["uid"], cid)).fetchone()
                 require(artifact is not None, "檔案尚未上傳或不屬於此作者及元件")
                 require(file_hash(self.home / "files" / h) == h, "發布檔案雜湊不符")
@@ -298,7 +302,11 @@ class Service:
             elif kind == "components":
                 require(isinstance(payload, dict), "元件設定無效")
                 for cid, old in cat["components"].items():
-                    require(payload.get(cid) == old, "已登錄元件規則不可變更，請使用新元件 ID")
+                    updated = payload.get(cid)
+                    require(isinstance(updated, dict), "已登錄元件不可移除")
+                    mutable = {"publish_enabled", "unavailable_reason"}
+                    require({k: v for k, v in updated.items() if k not in mutable} == {k: v for k, v in old.items() if k not in mutable}, "已登錄元件規則不可變更，請使用新元件 ID")
+                    require(isinstance(updated.get("publish_enabled", True), bool) and isinstance(updated.get("unavailable_reason", ""), str), "元件發布狀態無效")
                 cat[kind] = payload
             elif kind == "manager_update":
                 require(SAFE_ID.fullmatch(payload["version"]), "管理器版本無效")

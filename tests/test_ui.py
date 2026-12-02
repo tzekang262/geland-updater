@@ -22,6 +22,14 @@ class UITests(Fixture):
         self.assertEqual([self.app.tabs.tab(t, 'text') for t in self.app.tabs.tabs()], ['漢化管理', '其他工具', '設定'])
         self.assertTrue(all(v.get() for v in self.app.component_vars.values()))
 
+    def test_unmade_map_is_unselected_and_has_no_target(self):
+        self.app.cat["components"]["map"].update(publish_enabled=False, unavailable_reason="本版尚未製作")
+        self.app.render_components()
+        self.assertFalse(self.app.component_vars["map"].get())
+        self.assertEqual(self.app.version_ids["map"], {})
+        self.assertEqual(self.app.override_vars["map"].get(), "")
+        self.assertTrue(self.app.component_vars["text"].get())
+
     def test_player_components_fit_minimum_and_default_sizes(self):
         for width, height in ((790, 600), (1060, 730), (1280, 900)):
             self.app.geometry(f'{width}x{height}'); self.app.update()
