@@ -88,8 +88,15 @@ def wait_parent(pid, target, timeout=90):
         require(ctypes.get_last_error() == 87, '無法確認原程式狀態，已停止更新')
         return
     try:
+        # An exited process can retain a valid handle while its image is gone.
+        # Do not query the unmapped image of an already signalled process.
+        if kernel.WaitForSingleObject(handle, 0) == 0:
+            return
         name = ctypes.create_unicode_buffer(32768); size = wintypes.DWORD(len(name))
-        require(kernel.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size)), '無法辨識原程式路徑')
+        if not kernel.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size)):
+            if kernel.WaitForSingleObject(handle, 0) == 0:
+                return
+            raise SafetyError('無法辨識原程式路徑')
         require(os.path.normcase(os.path.abspath(name.value)) == os.path.normcase(str(target)), '原程式路徑不符')
         require(kernel.WaitForSingleObject(handle, timeout * 1000) == 0, '等待原程式結束逾時，未替換檔案')
     finally:

@@ -33,7 +33,7 @@ export class FakeGitHub {
       const body=JSON.parse(options.body),release={id:++this.next,...body,assets:[]};this.releases.set(release.id,release);return this.json(release);
     }
     const r=/\/releases\/(\d+)$/.exec(u.pathname);
-    if(r){const release=this.releases.get(Number(r[1]));if(!release)return this.json({},404);if(method==='PATCH')Object.assign(release,JSON.parse(options.body));return this.json(release);}
+    if(r){const release=this.releases.get(Number(r[1]));if(!release)return this.json({},404);if(method==='DELETE'){this.releases.delete(Number(r[1]));return new Response(null,{status:204});}if(method==='PATCH')Object.assign(release,JSON.parse(options.body));return this.json(release);}
     if(u.pathname.includes('/actions/workflows/') && method==='POST'){this.dispatches.push({workflow:u.pathname.split('/').at(-2),...JSON.parse(options.body)});return new Response(null,{status:204});}
     throw new Error('Unexpected fake GitHub request '+method+' '+url);
   }

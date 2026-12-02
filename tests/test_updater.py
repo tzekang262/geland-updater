@@ -79,3 +79,12 @@ class UpdateTests(unittest.TestCase):
         identity=hashlib.sha256((config["api"]+config["public_key"]).encode()).hexdigest()
         atomic_json(self.root/(identity+".trust.json"),{"sequence":3})
         with self.assertRaises(SafetyError):load_plan(folder/"plan.json",config,self.root)
+
+    @unittest.skipUnless(__import__('os').name=='nt','Windows process handle behavior')
+    def test_already_exited_parent_with_retained_handle_does_not_require_image_query(self):
+        import subprocess,sys
+        from geland.updater import wait_parent
+        child=subprocess.Popen([sys.executable,'-c','pass'])
+        child.wait(timeout=10)
+        # Popen still owns its native process handle here.
+        wait_parent(child.pid,Path(sys.executable),timeout=1)

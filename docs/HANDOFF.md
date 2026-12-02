@@ -107,3 +107,10 @@ Official Google Web JSON imported via safe importer and Worker secrets configure
 0.3.0 本機 EXE dist/v0.3.0/GElandManager.exe 已 frozen 啟動。Python 91：90 通過、1 symlink 跳過；Workers 31 全過。重複測試根視窗仍會有 Tk ThemeChanged 清理警告，測試不失敗。證據 release-0.3-verification.json。
 待必要帳號操作：scripts/setup_publisher_app.py 已啟動一次性 loopback 服務，URL 與 expiry 在 runtime/production/github-app-setup/setup.json（不是公開憑證）；使用者需在官方 GitHub 建立 App 並 Only select repositories 僅選 geland-updater。服務僅申請 Contents/Actions write + Metadata read，拒絕其他儲存庫與額外權限；不使用 CLI OAuth Token 作 Worker 密鑰。成功後產生 runtime/production/github-app-input.json，再用 configure_worker_secrets.py 安全部署。尚未收到回呼，不能宣稱已授權或已上架。
 電腦控制工具仍因 Windows sandbox helper setup refresh 失敗；不要反覆要求重啟或繞過原生工具安全限制。尚待：GitHub App 真實上傳/發布、正式本體更新清單、正式遊戲畫面/聊天/ID 驗收；必要時需新版本登入後用 DPAPI 合法會話執行管理 API，勿偽造管理者身份。
+
+
+## 2026-12-03 原文驗收與 0.3.1 更新修正
+帳號持有人已確認今日漢化的中文介面/中文聊天/玩家 ID 正常；正常退出後暫移 dictionary.ipf，持有人再次確認英文介面、中文聊天及玩家 ID 正常且退出。已驗證全部原廠指紋不變，恢復今天的 dictionary.ipf；state 在 runtime/english-restore-acceptance/state.json 為 restored。核准遊戲版本 SEA-284270-20261202（docs/samples/game-build-approved.json），透過受信任部署 CAS 與 operator-deployment 稽核加入專用 D1，catalog sequence=2；無偽造作者或管理者 session。
+0.3.0 雲端 run46905931945 全通過，實際下載 frozen EXE 驗證版本0.3.0、公鑰服務及 SHA-256 8e4c312e89f39c29d4630367d8d9746082986bdc2c238300b33b752347e2a7b0。以既有授權 CLI 初次發布 manager-0.3.0 預覽 release，並在 CI commit/asset digest/發布者核對後 pin 到可信清單 sequence=3（scripts/configure_manager_release.py；仍不把 CLI Token 交給 Worker）。實際公開來源下載驗證成功。但由 0.2.0 helper 啟動的測試抓到 parent已退出且 Popen仍持有handle時 QueryFullProcessImageNameW 失敗；未替換舊檔。已修正 wait_parent 先檢查程序已結束，並處理查詢前後退出競爭，新增 Windows 真實 retained-handle 回歸測試。版本升0.3.1，需完成新雲端編譯/發布/pin與公開來源完整更新重測，不可把失敗的首次0.3.0嘗試宣稱成功。
+Workers 已補過期私有 staging 清理，僅刪除與job UUID標籤完全一致且draft=true的release；保護公開、不同標籤與仍在publishing的來源，保留hash和稽核，過期待審失敗後才清理。新增4項測試，Workers35項全通過，部署version f3029a1e-6af4-45e2-8ceb-d93cf7c70064。尚無發布App授權，清理正式GitHub檔案尚未實測。
+GitHub App 一次性設定服務先前逾期，已重新啟動；最新URL與expiry以 runtime/production/github-app-setup/setup.json 為準（不要沿用聊天舊URL）。尚未收到回呼，仍是唯一發布權限阻礙。使用者須完成官方建立/安裝，僅geland-updater，之後代理安全部署App key，再進行真實作者上傳/正式發布驗收。今日IPF仍未上架到玩家清單。

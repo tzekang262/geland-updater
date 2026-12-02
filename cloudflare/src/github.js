@@ -19,7 +19,14 @@ export class GitHub {
   headers(token) {return {'Authorization':'Bearer '+token,'User-Agent':'GEland-Updater','Accept':'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};}
   async api(path,method='GET',body) {
     const r=await this.fetch('https://api.github.com/repos/'+this.repo+path,{method,headers:this.headers(await this.token()),...(body!==undefined?{body:JSON.stringify(body)}:{}),redirect:'error'});
-    requireThat(r.ok,'GitHub 發布服務回應失敗（'+r.status+'）',502);return r.status===204?null:r.json();
+    if(!r.ok){const error=new ApiError('GitHub 發布服務回應失敗（'+r.status+'）',502);error.upstreamStatus=r.status;throw error;}return r.status===204?null:r.json();
+  }
+  async removeStaging(releaseId,jobId) {
+    let release;
+    try {release=await this.api('/releases/'+releaseId);}
+    catch(error){if(error.upstreamStatus===404)return true;throw error;}
+    if(release.draft!==true || release.tag_name!=='staging-'+jobId)return false;
+    await this.api('/releases/'+releaseId,'DELETE');return true;
   }
   async head() {return (await this.api('/commits/'+encodeURIComponent(this.env.GITHUB_BRANCH||'main'))).sha;}
   async draft(job) {return this.api('/releases','POST',{tag_name:'staging-'+job.id,name:'待驗證檔案 '+job.id,draft:true,prerelease:true});}

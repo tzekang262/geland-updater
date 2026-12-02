@@ -4,12 +4,15 @@
   "health": {
     "ok": true,
     "backend": "cloudflare-d1",
-    "providers": [],
+    "providers": [
+      "discord",
+      "google"
+    ],
     "publishing_configured": false,
     "signing_configured": true
   },
   "catalog_signature_verified": true,
-  "sequence": 1,
+  "sequence": 2,
   "unmade_map_disabled": true,
   "unauthenticated_publish_status": 401,
   "forged_validation_callback_status": 401,

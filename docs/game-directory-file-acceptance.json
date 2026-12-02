@@ -3,7 +3,7 @@
   "backup": "D:\\GPT\\漢化\\runtime\\game-directory-acceptance\\e040f2d2106a4c33ae169069d23b3144",
   "actual_game_directory_tested": true,
   "local_restore_flag_for_file_acceptance_only": true,
-  "game_visual_chat_id_verified": false,
+  "game_visual_chat_id_verified": true,
   "checks": {
     "download_failure_leaves_original_overlay_state": true,
     "first_install": true,
@@ -12,5 +12,9 @@
     "reinstall": true,
     "original_backup_intact": true
   },
-  "restored_pretest_files_and_metadata": true
+  "restored_pretest_files_and_metadata": true,
+  "chinese_game_visual_chat_id_user_confirmed": true,
+  "english_restore_visual_user_confirmed": true,
+  "confirmation_source": "Owner explicitly reported all three normal in this conversation on 2026-12-02",
+  "today_translation_restored_after_english_test": true
 }

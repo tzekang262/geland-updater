@@ -77,6 +77,25 @@ export class Publishing {
     return this.publicStatus(await this.s.row('SELECT * FROM publications WHERE id=?',id));
   }
   publicStatus(row) {return {id:row.release_id,publication_id:row.id,author_id:row.uid,status:row.status,pending:row.status==='awaiting_review',pending_validation:['validating','publishing'].includes(row.status),notes:JSON.parse(row.request).notes||'',created:row.created,error:row.error};}
+  async cleanupExpired() {
+    if(!this.gh.configured())return {cleaned:0};
+    const jobs=await this.s.rows("SELECT * FROM uploads WHERE expires<? AND release_id IS NOT NULL AND status NOT IN ('expired','cleanup_blocked') ORDER BY expires LIMIT 10",now());
+    const pending=await this.s.rows("SELECT id,status,request FROM publications WHERE status IN ('validating','awaiting_review','publishing')");
+    let cleaned=0;
+    for(const job of jobs) {
+      const uses=pending.filter(p=>{const r=JSON.parse(p.request);return Object.values(r.uploads).includes(job.id)||r.details_upload===job.id;});
+      if(uses.some(p=>p.status==='publishing'))continue;
+      try {
+        for(const p of uses)await this.fail(p.id,'上傳檔案已過期，請重新上傳');
+        const removed=await this.gh.removeStaging(job.release_id,job.id);
+        await this.s.db.batch([this.s.q('UPDATE uploads SET status=? WHERE id=?',removed?'expired':'cleanup_blocked',job.id),this.s.audit('system',removed?'artifact.expire':'artifact.cleanup_protected',{id:job.id,release_id:job.release_id,sha256:job.sha256})]);
+        if(removed)cleaned++;
+      } catch(error) {
+        // Keep metadata for retry; never expose GitHub credentials in audit.
+      }
+    }
+    return {cleaned};
+  }
   async list(user) {return (await this.s.rows(user.admin?'SELECT * FROM publications ORDER BY created DESC LIMIT 200':'SELECT * FROM publications WHERE uid=? ORDER BY created DESC LIMIT 100',...user.admin?[]:[user.uid])).map(r=>this.publicStatus(r));}
   async advance(id) {
     const row=await this.s.row('SELECT * FROM publications WHERE id=?',id);

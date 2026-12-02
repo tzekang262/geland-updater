@@ -77,5 +77,6 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
 export async function cleanup(env) {
   const store=new Store(env);
   await store.db.batch([store.q('DELETE FROM sessions WHERE expires<?',now()),store.q('DELETE FROM flows WHERE expires<?',now()),store.q('DELETE FROM request_limits WHERE expires<?',now())]);
+  await new Publishing(store).cleanupExpired();
 }
 export default {fetch:handle,scheduled:(_event,env,ctx)=>ctx.waitUntil(cleanup(env))};
