@@ -1,3 +1,5 @@
+0.4.2 發布補充：正式 CI 46938985220，commit 23a431d8ba1068b9a13ea80e869087bb018a455a；正式 EXE SHA cf3c0b52660c9f37d8ab5f0467a484314144597282b60691530e5cf8d9c909fc。已發布 manager-0.4.2 並 pin 可信清單；0.4.1→0.4.2 candidate helper 原位置替換、自動重啟與 previous.exe 在資料工作目錄的驗收通過。固定入口 D:/GPT/漢化/GElandManager.exe 及桌面捷徑已建立並啟動；setup 時舊 cloud-v0.4.1 程序已不存在（未宣稱由本次停止）。DPAPI 仍可讀，真實 /me 管理者與兩個已綁定平台已確認。完整資料見 acceptance-0.4.2.json 與 public-self-update-0.4.2-verification.json。原有 dist 開發產物仍保留。
+
 # 0.4.2 開發交接（2026-12-03）
 
 本次修正：玩家與個人歷史採響應式雙欄版本卡片，版本／作者／日期元件分開字級字色，卡片備註、歷史備註編輯與玩家詳細說明預設收合。相鄰元件選擇欄加入垂直間距；移除原生方框下拉箭頭，圓角圖元背景不再填滿角落；修正 radiobutton 滑入白底。管理分頁 selected / normal 使用相同 padding、expand 與狀態圖尺寸，不再縮小目前分頁。
