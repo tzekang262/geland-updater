@@ -65,3 +65,8 @@ test('linking independently authenticated Google preserves UID and cannot merge 
   await assert.rejects(new OAuth(f.store).callback('google',conflict.flow,'code'));assert.equal((await f.store.row("SELECT uid FROM identities WHERE provider='google' AND subject='other'")).uid,'other');
 });
 test('rate counter caps a bucket without overwriting catalog data',async t=>{const f=await fixture(t);await f.store.rate('test',2);await f.store.rate('test',2);await assert.rejects(f.store.rate('test',2));assert.equal((await f.store.catalog()).schema,1);});
+
+test('account returns only its verified provider names without exposing subjects',async t=>{
+ const f=await fixture(t);await f.store.q('INSERT INTO identities(provider,subject,uid) VALUES(?,?,?)','google','private-google-subject','author').run();
+ const user=await f.store.userById('author');assert(user.providers.includes('google'));assert(!JSON.stringify(user).includes('private-google-subject'));
+});

@@ -52,7 +52,7 @@ Discord／Google Client Secret、最高管理者指定及限定 repo 的 GitHub 
 2. 完成必要外部帳號憑證設定，從真實登入指定最高管理者。
 3. 以作者／管理者實際走上傳、送審、發布、撤回，確認整個非同步流程。
 4. 遊戲實機驗收後才登錄正式相容 build、發布 20261202GEland1 並設定推薦。
-5. 管理器更新目前只驗證下載後手動啟動；進階 JSON 管理表單、DPI／視覺／拖放人工驗收、XLSX 修改明細語意驗證與過期 draft 清理仍未完成。
+5. 管理器更新現已支援獨立助手、原子替換、啟動確認與失敗還原（見 self-update-verification.json）；進階 JSON 管理表單、DPI／視覺／拖放人工驗收、XLSX 修改明細語意驗證與過期 draft 清理仍未完成。
 
 ## 最新整合結果
 
@@ -65,3 +65,30 @@ Discord／Google Client Secret、最高管理者指定及限定 repo 的 GitHub 
 v0.2.0-preview.1 已發布，run 46871279500 通過 62 Python + 26 Workers 測試；實際下載的 EXE 已驗 SHA-256 及 frozen 啟動，確認 production_api_configured=true。本機 EXE 位於 dist/v0.2.0-preview.1/GElandManager.exe。證據見 release-0.2-verification.json。
 
 已在 runtime/production 準備 discord-input.json 與 google-input.json 空白本機設定檔，未填任何 Secret。管理者正在被引導先建立 Discord 應用，未宣稱 OAuth 已設定。
+
+
+## 2026-12-02 desktop layout revision (local review)
+User approved scroll icon; requested replacement of native boxed tabs. Flat text navigation now selects the existing authorized notebook pages; readonly combo colors explicitly mapped; path and author/release grouped; notes have bounded height. Minimum window is 790x790 to keep all controls visible. 62 Python tests: 61 passed, one skipped. Local build: dist/ui-refresh-2/GElandManager.exe. Actual appearance still awaiting visual review; not published as a formal release. Assets are bundled by CI and local spec.
+
+
+## Discord callback production fix (2026-12-02)
+Real callbacks failed before identity insertion. Controlled invalid-code callbacks reproduced HTTP 500; safe audit located TypeError at token_request. Worker compatibility_date 2026-12-02 requires explicit fetch_redirect_error flag for redirect:error (Cloudflare official fetch documentation). Enabled flag and deployed version 6e932072-c56b-45dd-9e3f-cd5a6a335da2. Same live controlled callback now gives expected HTTP 400 provider rejection, not 500; 11 security tests pass. No real authorization code reused; no secrets logged. Actual successful Discord sign-in still requires owner retry from desktop.
+
+
+## Login page and owner setup (2026-12-02)
+Owner supplied their independently verified OAuth account code after successful Discord login. Operator helper looked up D1 identity and stored ADMIN_SUBJECTS as Worker secret; empty config var removed. Owner needs desktop logout/login to refresh UI role. OAuth callback now serves self-contained branded Traditional Chinese HTML (success, cancellation, failure), approved embedded scroll icon, responsive layout, no external requests, no-store/no-referrer/CSP, escaped error messages. Added 2 integration tests checking session polling unchanged and no OAuth secrets reflected; all 28 Worker tests pass. Live cancellation HTML status400 verified. Real success HTML uses same tested renderer; visual review pending. GitHub publisher credential and game validation remain pending.
+
+
+## Auth controls revision (2026-12-02)
+Desktop has explicit signed-out/pending/signed-in role status. Provider availability comes from live /health on refresh; disabled providers labelled unavailable. Logout/link/redeem require signed-in idle state; login requires signed-out state; cancel enabled only for pending login/link. Cancellation checked before opening browser, after poll and before accepting result; a late received session is revoked and existing linked account is preserved. Three new state tests added. Python: 65 tests, 64 passed, one skipped; Tk ThemeChanged teardown warnings observed in repeated test roots. Built local dist/ui-refresh-5/GElandManager.exe; real-user browser cancellation still awaits manual exercise.
+
+
+## 一鍵本體更新完成（2026-12-02）
+- 可信清單自動顯示頂部新版提醒；點擊後下載、驗證、保存設定、關閉原視窗、替換與重啟。
+- 新增 geland/updater.py。獨立複製的助手再次驗證清單簽章、期限、最低序號、版本、PE x64、檔案大小及 SHA-256；確認原程序路徑並等待退出。
+- 同目錄先保存並驗證舊版備份，再原子替換，避免更新時原檔暫時不存在。使用 PyInstaller 獨立程序環境，避免新程序依賴原版暫存目錄。
+- 新版 Tk 啟動後驗證內建版本與 EXE 雜湊，回報啟動成功；60 秒未成功則停止該更新程序樹、還原並重啟經驗證的舊版。寫入權限不足不會自動要求系統管理員權限。
+- 保留 .previous-<transaction>.exe 備份。更新結果在資料目錄 updates/result.json，舊版恢復後可顯示失敗原因；原始碼執行模式不提供 EXE 原位更新。
+- 實測：隔離 Windows EXE 成功更新並啟動新版 Tk；新版內建版本與清單不符時還原舊檔並自動重啟舊版。76 Python 測試：75 通過、1 跳過。重複 Tk 測試根視窗仍有 ThemeChanged 清理警告。
+- 可重現：python scripts/check_self_update_windows.py（需要 Windows 與 requirements-build.txt；拋棄式測試信任與檔案僅在 runtime/selfupdate-e2e，不使用正式金鑰、不接觸遊戲）。
+- 本機交付 dist/ui-refresh-8/GElandManager.exe。正式 catalog 尚無 manager_update，且正式 GitHub 發布授權仍待設定，因此未測試正式公開版本的本體更新全流程，也未宣告正式更新已發布。

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import sys
 import threading
 import time
@@ -21,28 +22,45 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("GEland · 漢化管理器")
-        self.geometry("1060x730"); self.minsize(790, 600)
+        self.geometry("1060x820"); self.minsize(790, 790)
         self.configure(bg=BG)
         self.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(self); style.theme_use("clam")
-        style.configure(".", background=PANEL, foreground=TEXT, font=("Microsoft JhengHei UI", 10), bordercolor=BORDER, fieldbackground=BG)
+        style.configure(".", background=PANEL, foreground=TEXT, font=("Microsoft JhengHei UI", 11), bordercolor="#3b414c", fieldbackground=BG)
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG)
         style.configure("Gold.TLabel", foreground=GOLD, font=("Georgia", 23))
-        style.configure("TButton", background=SURFACE, foreground=GOLD, padding=(10, 5))
+        style.configure("TButton", background="#272821", foreground="#e6c98d", padding=(12, 7), borderwidth=1, relief="solid")
+        style.configure("Primary.TButton", background="#c4a770", foreground="#15181c", font=("Microsoft JhengHei UI", 10, "bold"))
+        style.map("Primary.TButton", background=[("active", "#dfc38a")])
+        style.configure("Panel.TFrame", background=PANEL, bordercolor="#3b414c", relief="solid", borderwidth=1)
+        style.configure("Panel.TLabel", background=PANEL)
+        style.configure("Section.TLabel", foreground="#e0c89b", font=("Microsoft JhengHei UI", 11, "bold"))
         style.map("TButton", background=[("active", BORDER)], foreground=[("disabled", MUTED)])
-        style.configure("TNotebook", background=BG, borderwidth=0)
-        style.configure("TNotebook.Tab", padding=(20, 8), background=PANEL)
+        style.configure("TNotebook", background=BG, borderwidth=0, bordercolor=BG, lightcolor=BG, darkcolor=BG, relief="flat")
+        style.layout("TNotebook", [("Notebook.client", {"sticky": "nswe", "border": 0})])
+        style.layout("TNotebook.Tab", [])
+        style.layout("Nav.TButton", [("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})])
+        style.configure("TSeparator", background="#343b45", bordercolor="#343b45", lightcolor="#343b45", darkcolor="#343b45")
+        style.configure("Nav.TButton", background=BG, foreground=MUTED, borderwidth=0, relief="flat", padding=(18, 9), font=("Microsoft JhengHei UI", 11))
+        style.map("Nav.TButton", background=[("active", PANEL)])
+        style.configure("Active.Nav.TButton", foreground=GOLD, background=BG)
+        style.configure("Horizontal.TProgressbar", troughcolor=BG, background=GOLD, bordercolor=BG, lightcolor=BG, darkcolor=BG, borderwidth=0, thickness=2)
+        style.configure("TNotebook.Tab", padding=(24, 10), background=BG, borderwidth=0)
         style.map("TNotebook.Tab", background=[("selected", SURFACE)], foreground=[("selected", GOLD)])
         style.configure("Treeview", background=PANEL, fieldbackground=PANEL, rowheight=30)
         style.configure("Treeview.Heading", background=SURFACE, foreground=GOLD)
         style.map("Treeview", background=[("selected", BORDER)])
-        style.configure("TEntry", fieldbackground=SURFACE, insertcolor=TEXT)
-        style.configure("TCombobox", fieldbackground=SURFACE)
+        style.configure("TEntry", fieldbackground=BG, foreground=TEXT, insertcolor=TEXT, padding=(10, 7), bordercolor="#50535a", lightcolor=BG, darkcolor=BG)
+        style.configure("TCombobox", fieldbackground=BG, background=BG, foreground=TEXT, arrowcolor=MUTED, padding=(9, 6), bordercolor="#50535a", lightcolor=BG, darkcolor=BG)
+        style.map("TCombobox", fieldbackground=[("readonly", BG), ("disabled", PANEL)], foreground=[("disabled", MUTED), ("readonly", TEXT)], selectbackground=[("readonly", BG)], selectforeground=[("readonly", TEXT)])
+        style.configure("TCheckbutton", background=BG, foreground=TEXT, indicatorbackground=BG, indicatorforeground=GOLD, padding=(0, 4))
+        style.map("TCheckbutton", background=[("active", BG), ("disabled", BG)], foreground=[("disabled", MUTED)], indicatorbackground=[("selected", GOLD), ("disabled", PANEL)])
         self.option_add("*TCombobox*Listbox.background", SURFACE)
         self.option_add("*TCombobox*Listbox.foreground", TEXT)
         self.queue = queue.Queue(); self.busy = False; self.cat = None; self.user = None; self.bundle = None
         self.login_cancel = threading.Event(); self.publish_component_vars = {}
+        self.auth_pending = False; self.auth_linking = False; self.auth_providers = set(); self.auth_checked = False
         self.account_code = tk.StringVar(value="尚未登入")
         self.component_vars = {}; self.override_vars = {}; self.component_boxes = {}; self.version_ids = {}; self.publications = []
         config_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "client-config.json"
@@ -52,21 +70,58 @@ class App(tk.Tk):
         self.path_var = tk.StringVar(value=self.preferences.get("game_path", ""))
         self.status = tk.StringVar(value="準備就緒 · 請選擇遊戲目錄並檢查版本")
         self.release_var = tk.StringVar(); self.author_var = tk.StringVar(value="全部作者")
-        header = ttk.Frame(self, padding=(20, 14)); header.pack(fill="x")
-        ttk.Label(header, text="⚜  GEland", style="Gold.TLabel").pack(side="left")
-        ttk.Label(header, text="漢化管理器  ·  " + __version__, foreground=MUTED).pack(side="left", padx=20)
+        assets = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "assets"
+        self.brand_image = tk.PhotoImage(file=str(assets / "brand.png"))
+        self.window_image = tk.PhotoImage(file=str(assets / "geland.png"))
+        self.iconphoto(True, self.window_image)
+        header = ttk.Frame(self, padding=(22, 12)); header.pack(fill="x")
+        ttk.Label(header, image=self.brand_image).pack(side="left", padx=(0, 12))
+        brand = ttk.Frame(header); brand.pack(side="left")
+        ttk.Label(brand, text="GEland", style="Gold.TLabel").pack(anchor="w")
+        ttk.Label(brand, text="THE PIONEER'S ARCHIVE", foreground=MUTED, font=("Georgia", 8)).pack(anchor="w")
+        self.update_notice = ttk.Button(header, text="↑ 有新版", command=self.guard(self.manager_update))
         self.identity = ttk.Label(header, text="玩家免登入", foreground=MUTED); self.identity.pack(side="right")
-        self.tabs = ttk.Notebook(self); self.tabs.pack(fill="both", expand=True, padx=16)
+        ttk.Label(header, text="漢化管理器  /  " + __version__, foreground=MUTED).pack(side="right", padx=20)
+        tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
+        self.navigation = ttk.Frame(self, padding=(24, 0)); self.navigation.pack(fill="x")
+        self.nav_buttons = {}
+        self.tabs = ttk.Notebook(self); self.tabs.pack(fill="both", expand=True, padx=22)
+        self.tabs.bind("<<NotebookTabChanged>>", self.sync_navigation)
         self.player = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.player, text="漢化管理")
         self.tools = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.tools, text="其他工具")
         self.settings = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.settings, text="設定")
         self.build_player(); self.build_settings(); self.render_tools()
-        self.progress = ttk.Progressbar(self, mode="indeterminate"); self.progress.pack(fill="x", padx=16, pady=(7, 0))
-        ttk.Label(self, textvariable=self.status, wraplength=1000, foreground=GOLD, padding=(16, 10)).pack(fill="x")
+        self.update_auth_controls()
+        self.sync_navigation()
+        self.progress = ttk.Progressbar(self, mode="indeterminate", style="Horizontal.TProgressbar")
+        self.status_label = ttk.Label(self, textvariable=self.status, wraplength=1000, foreground=GOLD, padding=(24, 10))
+        self.status_label.pack(fill="x")
+        result_path = self.client.home / "updates" / "result.json"
+        result = read_json(result_path, {})
+        if result:
+            self.status.set("程式更新完成：" + result.get("version", "") if result.get("ok") else "更新未完成：" + result.get("message", "已保留原程式"))
+            result_path.unlink(missing_ok=True)
         self.after(100, self.drain)
         self.after(200, self.enable_file_drop)
         if self.client.base:
             self.after(250, self.refresh)
+
+    def sync_navigation(self, event=None):
+        selected = self.tabs.select()
+        current = set(self.tabs.tabs())
+        for tab_id in list(self.nav_buttons):
+            if tab_id not in current:
+                self.nav_buttons.pop(tab_id)[0].destroy()
+        for tab_id in self.tabs.tabs():
+            if tab_id not in self.nav_buttons:
+                group = ttk.Frame(self.navigation); group.pack(side="left", padx=(0, 12))
+                button = ttk.Button(group, text=self.tabs.tab(tab_id, "text"), style="Nav.TButton", command=lambda t=tab_id: self.tabs.select(t))
+                button.pack()
+                line = tk.Frame(group, height=2, bg=BG); line.pack(fill="x")
+                self.nav_buttons[tab_id] = (group, button, line)
+            _, button, line = self.nav_buttons[tab_id]
+            button.configure(style="Active.Nav.TButton" if tab_id == selected else "Nav.TButton")
+            line.configure(bg=GOLD if tab_id == selected else BG)
 
     def close(self):
         if self.busy:
@@ -88,7 +143,10 @@ class App(tk.Tk):
         if self.busy:
             self.status.set("請等待目前作業完成。")
             return
-        self.busy = True; self.status.set(label); self.progress.start(12)
+        self.busy = True; self.status.set(label)
+        self.progress.pack(fill="x", padx=24, pady=(7, 0), before=self.status_label)
+        self.progress.start(12)
+        self.update_auth_controls()
         def work():
             try:
                 result = function()
@@ -101,15 +159,18 @@ class App(tk.Tk):
         try:
             while True:
                 ok, result, done = self.queue.get_nowait()
-                self.busy = False; self.progress.stop()
+                self.busy = False; self.progress.stop(); self.progress.pack_forget()
                 if ok:
                     self.status.set("作業完成")
                     try:
                         done(result)
                     except Exception as exc:
+                        self.auth_pending = False
                         self.status.set(str(exc))
                 else:
+                    self.auth_pending = False
                     self.status.set("操作停止：" + result)
+                self.update_auth_controls()
         except queue.Empty:
             pass
         self.after(100, self.drain)
@@ -130,28 +191,51 @@ class App(tk.Tk):
         return call
 
     def build_player(self):
-        row = ttk.Frame(self.player); row.pack(fill="x")
-        ttk.Label(row, text="遊戲目錄").pack(side="left", padx=(0, 8))
-        ttk.Entry(row, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
-        self.button(row, "選擇", self.choose_path); self.button(row, "自動偵測", self.discover)
-        row = ttk.Frame(self.player); row.pack(fill="x", pady=10)
-        self.button(row, "檢查最新版本", self.refresh)
-        ttk.Label(row, text="作者").pack(side="left", padx=(10, 6))
-        self.author_box = ttk.Combobox(row, textvariable=self.author_var, state="readonly", width=17); self.author_box.pack(side="left")
+        hero = tk.Canvas(self.player, height=86, bg="#171d25", highlightthickness=0)
+        hero.pack(fill="x", pady=(0, 12))
+        def draw_hero(event):
+            w = event.width; hero.delete("all")
+            for x in (0, w):
+                hero.create_polygon(x-110, 0, x, -110, x+110, 0, x, 110, outline="#34332f", fill="")
+            hero.create_text(w/2, 19, text="GRANADO ESPADA  ·  LOCALIZATION", fill=GOLD, font=("Georgia", 9))
+            hero.create_text(w/2, 49, text="漢 化 版 本 管 理", fill="#e8d5ae", font=("PMingLiU", 24))
+            hero.create_line(w/2-125, 79, w/2-18, 79, fill=BORDER)
+            hero.create_text(w/2, 79, text="◆", fill=GOLD, font=("Georgia", 11))
+            hero.create_line(w/2+18, 79, w/2+125, 79, fill=BORDER)
+        hero.bind("<Configure>", draw_hero)
+        controls = ttk.Frame(self.player, style="Panel.TFrame", padding=16); controls.pack(fill="x", pady=(0, 15))
+        # Bounded author field; the useful path and release fields receive remaining width.
+        controls.columnconfigure(0, weight=1)
+        controls.columnconfigure(1, weight=2)
+        ttk.Label(controls, text="遊戲安裝目錄", style="Panel.TLabel", foreground=GOLD).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
+        path = ttk.Frame(controls, style="Panel.TFrame", borderwidth=0); path.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        ttk.Entry(path, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.button(path, "選擇目錄", self.choose_path); self.button(path, "自動偵測", self.discover)
+        ttk.Label(controls, text="發布作者", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
+        ttk.Label(controls, text="整體版本 · 預設 GEland 推薦", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
+        self.author_box = ttk.Combobox(controls, textvariable=self.author_var, state="readonly", width=16)
+        self.author_box.grid(row=3, column=0, sticky="ew", padx=(0, 14))
         self.author_box.bind("<<ComboboxSelected>>", lambda e: self.render_releases())
-        ttk.Label(row, text="整體版本").pack(side="left", padx=(12, 6))
-        self.release_box = ttk.Combobox(row, textvariable=self.release_var, state="readonly", width=27); self.release_box.pack(side="left", fill="x", expand=True)
+        releases = ttk.Frame(controls, style="Panel.TFrame", borderwidth=0); releases.grid(row=3, column=1, sticky="ew")
+        self.release_box = ttk.Combobox(releases, textvariable=self.release_var, state="readonly", width=23)
+        self.release_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.release_box.bind("<<ComboboxSelected>>", lambda e: self.render_components())
-        self.build_label = ttk.Label(self.player, text="原廠版本：尚未偵測　｜　目前安裝：尚未讀取", foreground=MUTED); self.build_label.pack(anchor="w", pady=(0, 8))
+        self.button(releases, "檢查更新", self.refresh)
+        heading = ttk.Frame(self.player); heading.pack(fill="x", pady=(0, 7))
+        ttk.Label(heading, text="安裝元件", style="Section.TLabel").pack(side="left")
+        self.build_label = ttk.Label(heading, text="原廠版本：尚未偵測 · 目前安裝：尚未讀取", foreground=MUTED, font=("Microsoft JhengHei UI", 9))
+        self.build_label.pack(side="right")
         self.component_frame = ttk.Frame(self.player); self.component_frame.pack(fill="x")
-        ttk.Label(self.component_frame, text="請先取得可信版本清單，元件預設全選。", foreground=MUTED).pack(anchor="w", pady=14)
-        row = ttk.Frame(self.player); row.pack(fill="x", pady=12)
-        self.button(row, "安裝／更新所選元件", self.install)
-        self.button(row, "還原所選原廠元件", self.restore)
-        self.button(row, "讀取目前安裝狀態", self.inspect_game)
-        ttk.Label(self.player, text="取消勾選會保留已安裝元件。選擇歷史版本或各元件版本即可回退。", foreground=MUTED).pack(anchor="w")
-        self.details = tk.Text(self.player, height=10, bg=PANEL, fg=TEXT, relief="flat", wrap="word", font=("Microsoft JhengHei UI", 10), padx=12, pady=10)
-        self.details.pack(fill="both", expand=True, pady=(10, 0)); self.details.configure(state="disabled")
+        ttk.Label(self.component_frame, text="檢查更新後顯示可安裝的元件與版本。", foreground=MUTED).pack(anchor="w", pady=12)
+        row = ttk.Frame(self.player); row.pack(fill="x", pady=(12, 8))
+        self.button(row, "安裝／更新", self.install).configure(style="Primary.TButton")
+        self.button(row, "還原原廠", self.restore)
+        self.button(row, "讀取安裝狀態", self.inspect_game)
+        ttk.Label(row, text="未勾選的元件會保留", foreground=MUTED, font=("Microsoft JhengHei UI", 9)).pack(side="right")
+        ttk.Separator(self.player).pack(fill="x", pady=(4, 10))
+        ttk.Label(self.player, text="版本說明與操作提示", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
+        self.details = tk.Text(self.player, height=6, bg=BG, fg=MUTED, relief="flat", wrap="word", font=("Microsoft JhengHei UI", 10), padx=0, pady=3)
+        self.details.pack(fill="x"); self.details.configure(state="disabled")
 
     def choose_path(self):
         path = filedialog.askdirectory(title="選擇包含 ge 資料夾的遊戲根目錄")
@@ -172,10 +256,14 @@ class App(tk.Tk):
         def work():
             cat = self.client.catalog()
             publications = self.client.request("/publications") if self.client.token else []
-            return cat, publications
+            health = self.client.request("/health")
+            return cat, publications, health
         def done(result):
-            cat, self.publications = result
+            cat, self.publications, health = result
+            self.auth_providers = set(health.get("providers", [])); self.auth_checked = True
+            self.update_auth_controls()
             self.cat = cat
+            self.render_update_notice()
             authors = sorted({r["author"] for r in cat["releases"] if not r["withdrawn"]})
             self.author_box["values"] = ["全部作者"] + authors
             self.render_releases(); self.render_tools()
@@ -239,7 +327,7 @@ class App(tk.Tk):
             def update_label(e=None, label=state_label, v=var, mapping=labels, now=installed.get(cid), disabled=unavailable):
                 label.configure(text="尚未提供" if disabled else "已是目標版本" if mapping.get(v.get()) is not None and mapping.get(v.get()) == now else "需要更新" if mapping.get(v.get()) else "無可用版本")
             box.bind("<<ComboboxSelected>>", update_label); update_label()
-        text = "操作教學\n1. 選擇遊戲根目錄，關閉遊戲後檢查版本。\n2. 選擇整體版本與元件，按安裝／更新。\n3. 回退可選歷史版本；還原會使用對應遊戲版本的原廠備份。\n\n不更動 IES、字型、遊戲 EXE、聊天與玩家 ID 設定。\n"
+        text = "選擇遊戲目錄 → 關閉遊戲 → 選擇版本與元件 → 安裝／更新。\n選擇歷史版本可回退；還原原廠會使用對應遊戲版本的備份。\n"
         if release:
             text += "\n版本：" + release["id"] + "　作者：" + release["author"] + "\n發布：" + time.strftime("%Y-%m-%d %H:%M", time.localtime(release["published_at"])) + "\n" + release["notes"] + "\n包含元件：\n"
             for cid, vid in release["components"].items():
@@ -307,51 +395,114 @@ class App(tk.Tk):
         webbrowser.open(url)
 
     def build_settings(self):
-        ttk.Label(self.settings, text="作者與管理者登入", foreground=GOLD, font=("Microsoft JhengHei UI", 14)).pack(anchor="w", pady=(0, 10))
+        ttk.Label(self.settings, text="帳號與作者授權", style="Section.TLabel").pack(anchor="w", pady=(2, 8))
+        ttk.Label(self.settings, text="一般玩家免登入；發布與管理功能於授權後顯示。", foreground=MUTED).pack(anchor="w", pady=(0, 12))
+        self.auth_status = ttk.Label(self.settings, text="○ 未登入 · 玩家模式", foreground=MUTED, font=("Microsoft JhengHei UI", 12, "bold"))
+        self.auth_status.pack(anchor="w", pady=(0, 12))
         row = ttk.Frame(self.settings); row.pack(fill="x")
-        self.button(row, "Discord 登入", lambda: self.login("discord")); self.button(row, "Google 登入", lambda: self.login("google"))
-        self.button(row, "連結 Discord", lambda: self.login("discord", True)); self.button(row, "連結 Google", lambda: self.login("google", True)); self.button(row, "登出", self.logout)
-        ttk.Button(row, text="取消登入", command=self.login_cancel.set).pack(side="left")
-        ttk.Label(self.settings, text="連結帳號需分別完成登入驗證；一般玩家無需登入。", foreground=MUTED).pack(anchor="w", pady=10)
-        account_row = ttk.Frame(self.settings); account_row.pack(fill="x", pady=(0, 8))
-        ttk.Label(account_row, text="帳號代碼").pack(side="left", padx=(0, 8))
-        ttk.Entry(account_row, textvariable=self.account_code, state="readonly", width=38).pack(side="left")
-        row = ttk.Frame(self.settings); row.pack(fill="x")
-        ttk.Label(row, text="一次性作者授權碼").pack(side="left")
-        self.code = ttk.Entry(row, width=36, show="•"); self.code.pack(side="left", padx=8)
-        self.button(row, "兌換", self.redeem)
+        self.login_buttons = {provider: self.button(row, title + " 登入", lambda p=provider: self.login(p)) for provider, title in (("discord", "Discord"), ("google", "Google"))}
+        self.logout_button = self.button(row, "登出", self.logout)
+        self.cancel_login_button = ttk.Button(row, text="取消登入", command=self.cancel_login)
+        self.cancel_login_button.pack(side="left")
+        row = ttk.Frame(self.settings); row.pack(fill="x", pady=(8, 8))
+        ttk.Label(row, text="新增登入方式", foreground=MUTED).pack(side="left", padx=(0, 12))
+        self.link_buttons = {provider: self.button(row, "綁定 " + title, lambda p=provider: self.login(p, True)) for provider, title in (("discord", "Discord"), ("google", "Google"))}
+        ttk.Label(self.settings, text="登入：進入你的帳號。綁定：登入後新增另一種登入方式，共用原有權限與發布紀錄。", foreground=MUTED, wraplength=700, font=("Microsoft JhengHei UI", 10)).pack(anchor="w", pady=(0, 10))
+        fields = ttk.Frame(self.settings); fields.pack(fill="x")
+        fields.columnconfigure(0, weight=1); fields.columnconfigure(1, weight=1)
+        for col, title in enumerate(("帳號代碼", "一次性作者授權碼")):
+            ttk.Label(fields, text=title, foreground=GOLD).grid(row=0, column=col, sticky="w", pady=(0, 5))
+        ttk.Entry(fields, textvariable=self.account_code, state="readonly", width=28).grid(row=1, column=0, sticky="ew", padx=(0, 14))
+        redeem = ttk.Frame(fields); redeem.grid(row=1, column=1, sticky="ew")
+        self.code = ttk.Entry(redeem, width=22, show="•"); self.code.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.redeem_button = self.button(redeem, "兌換", self.redeem)
         ttk.Separator(self.settings).pack(fill="x", pady=18)
-        ttk.Label(self.settings, text="發布來源與安全", foreground=GOLD, font=("Microsoft JhengHei UI", 14)).pack(anchor="w")
-        ttk.Label(self.settings, text="服務：" + (self.client.base or "尚未部署") + "\n版本清單使用內建 Ed25519 公鑰驗證。登入憑證只保存在記憶體。\n遊戲版本由原廠 EXE 的 SHA-256 自動識別；未知版本會停止安裝。", foreground=MUTED, wraplength=730).pack(anchor="w", pady=10)
         row = ttk.Frame(self.settings); row.pack(fill="x")
+        ttk.Label(row, text="管理器與更新", style="Section.TLabel").pack(side="left", padx=(0, 18))
         self.button(row, "檢查管理器更新", self.manager_update)
         self.button(row, "開啟資料目錄", lambda: os.startfile(self.client.home))
-        ttk.Label(self.settings, text="漢化需通過檔案與遊戲相容性驗證，才會提供安裝。\n本版只提供文字漢化；中文地圖圖片尚未製作。", foreground=MUTED, wraplength=730).pack(anchor="w", pady=18)
+        ttk.Label(self.settings, text="發布來源  ·  " + (self.client.base or "尚未部署"), foreground=MUTED, wraplength=700).pack(anchor="w", pady=(14, 6))
+        ttk.Label(self.settings, text="版本清單簽章驗證  ·  下載完整性檢查  ·  安裝前自動備份", foreground=GOLD).pack(anchor="w", pady=(0, 6))
+        ttk.Label(self.settings, text="本版僅提供文字漢化，中文地圖尚未製作。未知遊戲版本會停止安裝。", foreground=MUTED, wraplength=700).pack(anchor="w")
+
+    def update_auth_controls(self):
+        if not hasattr(self, "login_buttons"):
+            return
+        idle = not self.busy and not self.auth_pending
+        for provider, button in self.login_buttons.items():
+            available = provider in self.auth_providers
+            title = "Discord" if provider == "discord" else "Google"
+            button.configure(text=title + (" 登入" if available else " · 未啟用" if self.auth_checked else " · 檢查中"), state="normal" if idle and not self.user and available else "disabled")
+            linked = bool(self.user and provider in self.user.get("providers", []))
+            self.link_buttons[provider].configure(text=title + " 已綁定" if linked else "綁定 " + title, state="normal" if idle and self.user and available and not linked else "disabled")
+        self.logout_button.configure(state="normal" if idle and self.user else "disabled")
+        self.cancel_login_button.configure(state="normal" if self.auth_pending and not self.login_cancel.is_set() else "disabled")
+        self.redeem_button.configure(state="normal" if idle and self.user else "disabled")
+        self.code.configure(state="normal" if idle and self.user else "disabled")
+        if self.auth_pending:
+            text = "◌ 正在綁定登入方式" if self.auth_linking else "◌ 等待瀏覽器登入"
+            if self.login_cancel.is_set(): text = "◌ 正在取消，請稍候"
+            color = GOLD
+        elif self.user:
+            role = "最高管理者" if self.user["admin"] else self.user["grant"].get("name", "尚未取得作者授權")
+            text, color = "● 已登入 · " + role, "#b8c99a"
+        else:
+            text, color = "○ 未登入 · 玩家模式", MUTED
+        self.auth_status.configure(text=text, foreground=color)
+
+    def cancel_login(self):
+        if self.auth_pending:
+            self.login_cancel.set()
+            self.status.set("正在取消登入；已登入的帳號會保留。" if self.user else "正在取消登入，請稍候。")
+            self.update_auth_controls()
 
     def login(self, provider, link=False):
+        require(not self.busy and not self.auth_pending, "請等待目前作業完成")
+        require(provider in self.auth_providers, "此登入服務尚未啟用")
         require(not link or self.user, "請先登入目前帳號再連結另一身分")
+        require(link or not self.user, "請先登出目前帳號，或使用綁定新增登入方式")
+        require(not link or provider not in self.user.get("providers", []), "此平台已綁定，不需要重複操作")
+        self.auth_pending = True; self.auth_linking = link; self.login_cancel.clear()
         def done(result):
             flow, verifier = result
+            if self.login_cancel.is_set():
+                self.auth_pending = False; self.status.set("已取消登入"); return
             allowed = {"discord.com", "accounts.google.com"}
             require(urlsplit(flow["url"]).hostname in allowed, "登入網址來源無效")
             webbrowser.open(flow["url"])
             deadline = time.time() + 300
-            self.login_cancel.clear()
             def poll():
                 while time.time() < deadline and not self.login_cancel.is_set():
                     response = self.client.request("/auth/poll", {"flow": flow["flow"], "verifier": verifier})
                     if response.get("token"):
-                        self.client.token = response["token"]
-                        return self.client.request("/me")
+                        session_client = Client(self.client.config, home=self.client.home)
+                        session_client.token = response["token"]
+                        if self.login_cancel.is_set():
+                            session_client.request("/logout", {})
+                            raise SafetyError("已取消登入")
+                        return response["token"], session_client.request("/me")
                     self.login_cancel.wait(2)
                 if self.login_cancel.is_set():
                     raise SafetyError("已取消登入")
                 raise SafetyError("登入已逾時，請重新登入")
-            self.job("請在瀏覽器完成登入，管理器會自動接收結果…", poll, self.logged_in)
+            def accepted(result):
+                token, user = result
+                if self.login_cancel.is_set():
+                    def revoke():
+                        client = Client(self.client.config, home=self.client.home); client.token = token
+                        client.request("/logout", {})
+                    self.auth_pending = False
+                    self.job("取消登入…", revoke, lambda _: self.status.set("已取消登入"))
+                    return
+                self.client.token = token
+                self.logged_in(user)
+            self.job("請在瀏覽器完成登入，管理器會自動接收結果…", poll, accepted)
         self.job("建立安全登入流程…", lambda: self.client.start_login(provider, link), done)
 
     def logged_in(self, user):
+        self.auth_pending = False
         self.user = user
+        self.update_auth_controls()
         self.account_code.set(user["uid"])
         name = "最高管理者" if user["admin"] else user["grant"].get("name", "尚未授權的帳號")
         self.identity.configure(text=name)
@@ -360,14 +511,17 @@ class App(tk.Tk):
             self.refresh(); return
         if (user["admin"] or user["grant"].get("components")) and not hasattr(self, "author_tab"):
             self.author_tab = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.author_tab, text="發布管理")
+            self.sync_navigation()
             self.build_author()
 
     def logout(self):
+        require(self.user is not None, "目前尚未登入")
         def done(result):
             self.client.token = ""; self.user = None; self.identity.configure(text="玩家免登入")
             self.account_code.set("尚未登入")
             if hasattr(self, "author_tab"):
                 self.tabs.forget(self.author_tab); self.author_tab.destroy(); del self.author_tab
+            self.sync_navigation(); self.update_auth_controls(); self.status.set("已登出 · 玩家模式")
         self.job("登出…", lambda: self.client.request("/logout", {}), done)
 
     def redeem(self):
@@ -608,30 +762,56 @@ class App(tk.Tk):
             self.admin_text.delete("1.0", "end"); self.admin_text.insert("1.0", json.dumps(result, ensure_ascii=False, indent=2))
         self.job("讀取作者與操作稽核…", lambda: self.client.request("/admin"), done)
 
+    @staticmethod
+    def is_newer_manager(version):
+        from .updater import newer
+        return newer(version)
+
+    def render_update_notice(self):
+        update = (self.cat or {}).get("manager_update")
+        if update and self.is_newer_manager(update.get("version")):
+            self.update_notice.configure(text="↑ 新版 " + update["version"], state="disabled" if self.busy else "normal")
+            if not self.update_notice.winfo_manager():
+                self.update_notice.pack(side="right", padx=(10, 0))
+        else:
+            self.update_notice.pack_forget()
+
     def manager_update(self):
+        require(not self.auth_pending, "請先完成或取消登入")
+        require(getattr(sys, "frozen", False), "一鍵更新僅適用免安裝 EXE；原始碼模式請使用 Git 更新")
         def work():
-            from .core import download
-            cat = self.client.catalog()
-            v = cat.get("manager_update")
-            if not v or v["version"] == __version__:
-                return None
-            data = download(v["url"], self.client.hosts, v["sha256"], v["size"])
-            require(data.startswith(b"MZ"), "更新不是 Windows EXE")
-            target = self.client.home / "updates" / "GElandManager.exe"
-            target.parent.mkdir(exist_ok=True)
-            temp = target.with_suffix(".download")
-            temp.write_bytes(data); os.replace(temp, target)
-            return target
-        def done(path):
-            if path:
-                self.status.set("管理器更新已驗證並下載。請關閉此版後，開啟資料目錄 updates 內的新 EXE。")
-                os.startfile(path.parent)
-            else:
-                self.status.set("目前沒有已發布的管理器更新。")
-        self.job("檢查管理器簽章清單與更新檔…", work, done)
+            from .updater import stage
+            return stage(self.client, sys.executable, os.getpid())
+        def done(plan):
+            if not plan:
+                self.status.set("目前已是最新版本。")
+                return
+            from .updater import launch_helper
+            atomic_json(self.preferences_path, {"game_path": self.path_var.get()})
+            launch_helper(plan)
+            self.status.set("更新已驗證，即將重新啟動管理器…")
+            self.after(100, self.destroy)
+        self.job("下載並驗證程式更新，完成後將自動重新啟動…", work, done)
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--apply-self-update":
+        from .updater import run_helper
+        config_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "client-config.json"
+        client = Client(read_json(config_path, {}))
+        raise SystemExit(run_helper(sys.argv[2], client.config, client.home))
+    if len(sys.argv) == 4 and sys.argv[1] == "--finish-self-update":
+        from .updater import acknowledge
+        app = App()
+        def ready():
+            try:
+                acknowledge(sys.argv[2], sys.argv[3], app.client.home)
+                app.status.set("程式本體更新完成。")
+            except Exception as exc:
+                app.status.set("更新啟動驗證失敗：" + str(exc))
+                app.destroy()
+        app.after(100, ready); app.mainloop()
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
         app = App(); app.withdraw()
         def finish():

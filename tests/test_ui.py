@@ -52,3 +52,64 @@ class UITests(Fixture):
         self.app.update()
         self.app.read_admin_settings()
         self.assertIn('[]', self.app.admin_text.get('1.0', 'end'))
+
+    def test_auth_controls_follow_session_and_enabled_providers(self):
+        self.app.auth_checked = True
+        self.app.auth_providers = {"discord"}
+        self.app.update_auth_controls()
+        self.assertFalse(self.app.login_buttons["discord"].instate(["disabled"]))
+        self.assertTrue(self.app.login_buttons["google"].instate(["disabled"]))
+        self.assertTrue(self.app.logout_button.instate(["disabled"]))
+        self.assertTrue(self.app.cancel_login_button.instate(["disabled"]))
+        self.assertTrue(all(b.instate(["disabled"]) for b in self.app.link_buttons.values()))
+        self.app.logged_in({"uid":"owner", "admin":True, "grant":{}})
+        self.assertIn("最高管理者", self.app.auth_status.cget("text"))
+        self.assertTrue(self.app.login_buttons["discord"].instate(["disabled"]))
+        self.assertFalse(self.app.logout_button.instate(["disabled"]))
+        self.assertFalse(self.app.link_buttons["discord"].instate(["disabled"]))
+        self.assertTrue(self.app.link_buttons["google"].instate(["disabled"]))
+
+    def test_cancellation_only_enabled_during_auth_and_preserves_current_user(self):
+        user = {"uid":"owner", "admin":False, "grant":{}}
+        self.app.user = user
+        self.app.auth_pending = True
+        self.app.auth_linking = True
+        self.app.update_auth_controls()
+        self.assertFalse(self.app.cancel_login_button.instate(["disabled"]))
+        self.assertTrue(self.app.logout_button.instate(["disabled"]))
+        self.app.cancel_login()
+        self.assertTrue(self.app.login_cancel.is_set())
+        self.assertIs(self.app.user, user)
+        self.assertTrue(self.app.cancel_login_button.instate(["disabled"]))
+        self.assertIn("正在取消", self.app.auth_status.cget("text"))
+
+    def test_login_and_linking_cannot_replace_an_active_account(self):
+        from geland.core import SafetyError
+        self.app.auth_providers = {"discord"}
+        with self.assertRaises(SafetyError):
+            self.app.login("discord", True)
+        self.app.user = {"uid":"owner", "admin":False, "grant":{}}
+        with self.assertRaises(SafetyError):
+            self.app.login("discord")
+        self.assertFalse(self.app.auth_pending)
+
+    def test_already_linked_provider_is_labelled_and_disabled(self):
+        self.app.auth_checked = True
+        self.app.auth_providers = {"discord", "google"}
+        self.app.logged_in({"uid":"owner", "admin":True, "grant":{}, "providers":["discord"]})
+        self.assertTrue(self.app.link_buttons["discord"].instate(["disabled"]))
+        self.assertEqual(self.app.link_buttons["discord"].cget("text"), "Discord 已綁定")
+        self.assertFalse(self.app.link_buttons["google"].instate(["disabled"]))
+        from geland.core import SafetyError
+        with self.assertRaises(SafetyError):
+            self.app.login("discord", True)
+
+    def test_header_update_notice_only_for_a_newer_manager(self):
+        self.app.cat["manager_update"] = {"version":"99.0.0"}
+        self.app.render_update_notice()
+        self.assertEqual(self.app.update_notice.winfo_manager(), "pack")
+        self.assertIn("99.0.0", self.app.update_notice.cget("text"))
+        for version in ("0.0.1", "invalid"):
+            self.app.cat["manager_update"]["version"] = version
+            self.app.render_update_notice()
+            self.assertEqual(self.app.update_notice.winfo_manager(), "")

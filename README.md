@@ -63,3 +63,6 @@ EXE 建置：
 CI 測試 Python、Workers／D1，並自動編譯 Windows EXE。v* 標籤產生開發 prerelease；驗證工作與正式漢化發布則使用 validate-upload.yml、publish-translation.yml。回報使用獨立 HMAC secret，綁定工作 ID、nonce、commit、檔案與資源規則；重送只做冪等處理，不能重複發布。
 
 目前管理器更新仍需關閉舊版後啟動下載的新 EXE，未完成原地自動替換；進階管理使用 JSON 編輯器；XLSX 僅驗證結構，未自動證明每一列只屬於本次修改。
+
+
+本體更新支援：可信版本清單提示新版後，點擊即可下載驗證、關閉原程式、替換並重新啟動。更新助手保留舊版 EXE，新版啟動失敗會還原並重啟舊版。需 EXE 所在資料夾有寫入權限；原始碼模式不會自動替換。正式公開更新須先完成發布授權並發布 manager_update。驗證紀錄見 docs/self-update-verification.json。

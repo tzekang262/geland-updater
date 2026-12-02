@@ -32,7 +32,7 @@ export class Store {
     const admin=identities.some(i=>admins.has(i.provider+':'+i.subject));
     const row=await this.row('SELECT payload FROM grants WHERE uid=?',uid);let grant=row?JSON.parse(row.payload):{};
     if(grant.expires<=now() || !grant.expires || grant.revoked)grant={};
-    return {uid,admin,grant};
+    return {uid,admin,grant,providers:identities.map(i=>i.provider)};
   }
   async user(token) {
     requireThat(typeof token==='string' && token.length>=32 && token.length<=200,'請先登入',401);

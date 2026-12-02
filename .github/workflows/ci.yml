@@ -30,7 +30,7 @@ jobs:
           GELAND_PUBLIC_KEY: ${{ vars.GELAND_PUBLIC_KEY }}
         run: python scripts/configure_client.py --from-env
       - name: Build portable EXE
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name GElandManager --add-data "client-config.json;." main.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name GElandManager --icon assets/geland.ico --add-data "assets;assets" --add-data "client-config.json;." main.py
       - name: Write SHA-256
         run: python scripts/hash_build.py
       - uses: actions/upload-artifact@v4

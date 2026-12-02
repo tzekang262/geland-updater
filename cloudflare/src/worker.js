@@ -1,3 +1,4 @@
+import {authPage} from './auth-page.js';
 import {Store} from './store.js';
 import {OAuth} from './oauth.js';
 import {Publishing} from './publishing.js';
@@ -23,7 +24,9 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
     }
     if(method==='GET' && path.startsWith('/auth/callback/')) {
       const q=new URL(request.url).searchParams;
-      return response(await new OAuth(store).callback(path.split('/').at(-1),q.get('state'),q.get('code')));
+      if(q.has('error'))return authPage(false,'你尚未同意登入授權，可以回管理器重新登入。',400);
+      await new OAuth(store).callback(path.split('/').at(-1),q.get('state'),q.get('code'));
+      return authPage(true);
     }
     if(method==='POST' && ['/auth/start','/auth/poll'].includes(path)) {
       const ip=request.headers.get('cf-connecting-ip')||'local';await store.rate(path+':'+ip,path==='/auth/start'?12:60);
@@ -69,7 +72,7 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
       return response({ok:true});
     }
     throw new ApiError('端點不存在',404);
-  } catch(e) {return response({error:e instanceof ApiError?e.message:'服務處理失敗，請稍後再試'},e instanceof ApiError?e.status:500);}
+  } catch(e) {if(request.method==='GET' && new URL(request.url).pathname.startsWith('/auth/callback/'))return authPage(false,e instanceof ApiError?e.message:'登入服務暫時無法連線，請稍後再試。',e instanceof ApiError?e.status:500);return response({error:e instanceof ApiError?e.message:'服務處理失敗，請稍後再試'},e instanceof ApiError?e.status:500);}
 }
 export async function cleanup(env) {
   const store=new Store(env);

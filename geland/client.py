@@ -46,14 +46,18 @@ class Client:
                 error = "伺服器拒絕請求"
             raise SafetyError(error) from exc
 
-    def catalog(self):
+    def catalog_document(self):
         key = self.config.get("public_key", "")
         identity = hashlib.sha256((self.base + key).encode()).hexdigest()
         state_path = self.home / (identity + ".trust.json")
         state = read_json(state_path, {"sequence": 0})
-        cat = verify_catalog(self.request("/catalog"), key, state["sequence"])
+        envelope = self.request("/catalog")
+        cat = verify_catalog(envelope, key, state["sequence"])
         atomic_json(state_path, {"sequence": cat["sequence"]})
-        return cat
+        return envelope, cat
+
+    def catalog(self):
+        return self.catalog_document()[1]
 
     def fetch(self, version):
         return download(version["url"], self.hosts, version["sha256"], version["size"])
