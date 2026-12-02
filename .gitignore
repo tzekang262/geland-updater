@@ -11,6 +11,7 @@ runtime/
 *.db*
 packages/
 .wrangler/
+.codex-attachments/
 cloudflare/node_modules/
 cloudflare/.dev.vars*
 cloudflare/.wrangler/
