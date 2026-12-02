@@ -4,7 +4,7 @@
 
 外觀使用 ttk image elements 保留原生操作，加入圓角按鈕、輸入欄及面板、較亮輸入底色、無箭頭窄捲軸；外層視窗透過 Windows DWM 支援圓角，系統不支援時維持原生外框。
 
-本次本機驗證：96 Python 測試（1 項系統條件略過）、40 Workers 測試通過。尚未宣告雲端建置、部署或實際畫面檢視完成；以下 0.3.2 是前次已驗收紀錄。
+本次本機驗證：96 Python 測試（1 項系統條件略過）、40 Workers 測試通過。雲端 Windows CI 46933304716 已成功、正式 EXE 啟動自檢已通過、Worker 已部署，manager-0.4.0 已發布並 pin 至可信更新清單。未做實際截圖美術檢視。以下 0.3.2 是前次已驗收紀錄。
 
 # 開發交接（2026-12-03，0.3.2）
 
@@ -51,3 +51,5 @@ Workers原生fetch不能綁到GitHub物件，adapter維持unbound wrapper；toke
 96 Python/37 Workers雲端全過；本機95過1skip。真實權限、工具、發布、更新、遊戲證據見STATUS。不要把無真人OAuth的短期測試會話說成另一真人作者。高DPI人工與大壓力未驗，地圖素材未做。
 
 新對話先查health、signed catalog與git status，不要重做Railway/Google/Discord/App設定；不要回到要求管理者手填日常技術欄位。若使用者報更新問題，先看其Client.home/updates/result.json與最新plan，禁止顯示DPAPI token。既有測試腳本可重現，正式fixture寫入要有明確授權並finally清理。
+
+0.4.0 正式更新補充：已用 0.3.2 隔離副本完成真實已編譯助手更新，來源簽章、下載雜湊、新介面啟動回報、自動重啟及舊檔備份皆通過。詳見 public-self-update-0.4.0-verification.json。

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-03",
+  "old_version": "0.3.2",
+  "new_version": "0.4.0",
+  "source_signature_verified": true,
+  "official_download_sha256": "15a594b7b6da896ce52cb4c9b0a88465e3b3a38e6189726761940bbde579983e",
+  "actual_legacy_helper_used": true,
+  "retained_exited_parent_handle_tested": true,
+  "new_frozen_ui_start_acknowledged": true,
+  "old_backup_verified": true,
+  "disposable_copy_only": true,
+  "success": true
+}
