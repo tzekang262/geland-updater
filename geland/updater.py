@@ -183,7 +183,7 @@ def run_helper(path, config, home):
         require(file_hash(target)==plan['old_sha256'], '原程式已由其他程序變更')
         wait_parent(plan['parent_pid'],target,on_ready=lambda:atomic_json(Path(path).parent/'helper-ready.json',{'nonce':plan['nonce']}))
         parent_exited = True
-        backup = no_links(target.with_name(target.name + '.previous-' + plan['nonce'] + '.exe'))
+        backup = no_links(Path(path).parent / 'previous.exe')
         ack = Path(path).parent / 'started.json'
         def start(exe):
             return subprocess.Popen([str(exe), '--finish-self-update', str(path), plan['nonce']], cwd=str(exe.parent), env=independent_env())
@@ -207,7 +207,7 @@ def run_helper(path, config, home):
                 try: child.wait(timeout=10)
                 except subprocess.TimeoutExpired: raise SafetyError('新版仍在執行，原版備份已保留，請關閉新版後還原')
         apply_transaction(target, candidate, plan['old_sha256'], update['sha256'], backup, start, healthy, stop)
-        atomic_json(result_path, {'ok':True, 'version':update['version'], 'backup':str(backup)})
+        atomic_json(result_path, {'ok':True, 'version':update['version'], 'backup':str(backup), 'target':str(target), 'restarted':True})
         return 0
     except Exception as exc:
         atomic_json(result_path, {'ok':False, 'message':str(exc), 'target':str(target) if target else ''})

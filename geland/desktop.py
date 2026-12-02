@@ -12,6 +12,7 @@ from tkinter import ttk, filedialog
 import webbrowser
 from urllib.parse import urlsplit
 from . import __version__
+from .cards import CardGrid, ReleaseCard
 from .client import Client, APIError
 from .core import Installer, SafetyError, atomic_json, discover_games, import_bundle, read_json, resolve, file_hash, require
 
@@ -109,7 +110,7 @@ class App(tk.Tk):
         result_path = self.client.home / "updates" / "result.json"
         result = read_json(result_path, {})
         if result:
-            self.status.set("程式更新完成：" + result.get("version", "") if result.get("ok") else "更新未完成：" + result.get("message", "已保留原程式"))
+            self.status.set("程式更新完成：" + result.get("version", "") + " · 已於原位置重新啟動" if result.get("ok") else "更新未完成：" + result.get("message", "已保留原程式"))
             result_path.unlink(missing_ok=True)
         self.after(100, self.drain)
         self.after(200, self.enable_file_drop)
@@ -284,7 +285,7 @@ class App(tk.Tk):
         self.release_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.release_box.bind("<<ComboboxSelected>>", lambda e: self.render_components())
         self.button(releases, "檢查更新", self.refresh)
-        self.release_cards = ttk.Frame(self.player)
+        self.release_cards = CardGrid(self.player)
         self.release_cards.pack(fill="x", pady=(0, 14))
         heading = ttk.Frame(self.player); heading.pack(fill="x", pady=(0, 7))
         ttk.Label(heading, text="安裝元件", style="Section.TLabel").pack(side="left")
@@ -298,9 +299,14 @@ class App(tk.Tk):
         self.button(row, "讀取安裝狀態", self.inspect_game)
         ttk.Label(row, text="未勾選的元件會保留", foreground=MUTED, font=("Microsoft JhengHei UI", 9)).pack(side="right")
         ttk.Separator(self.player).pack(fill="x", pady=(4, 10))
-        ttk.Label(self.player, text="版本說明與操作提示", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
+        self.player_details_toggle=self.button(self.player,"操作說明與版本詳細 ▾",self.toggle_player_details)
+        self.player_details_toggle.pack_configure(side="top",anchor="w")
         self.details = tk.Text(self.player, height=6, bg=BG, fg=MUTED, relief="flat", wrap="word", font=("Microsoft JhengHei UI", 10), padx=0, pady=3)
-        self.details.pack(fill="x"); self.details.configure(state="disabled")
+        self.details.configure(state="disabled")
+
+    def toggle_player_details(self):
+        if self.details.winfo_manager():self.details.pack_forget();self.player_details_toggle.configure(text="操作說明與版本詳細 ▾")
+        else:self.details.pack(fill="x",pady=(8,0));self.player_details_toggle.configure(text="收合操作說明與版本詳細 ▴")
 
     def choose_path(self):
         path = filedialog.askdirectory(title="選擇包含 ge 資料夾的遊戲根目錄")
@@ -354,22 +360,11 @@ class App(tk.Tk):
         ids = [r["id"] for r in releases]
         if self.release_var.get() not in ids:
             self.release_var.set(ids[0] if ids else "")
-        for child in self.release_cards.winfo_children(): child.destroy()
-        from datetime import datetime
+        self.release_cards.clear()
         for release in releases:
-            card = ttk.Frame(self.release_cards, style="Panel.TFrame", padding=(14, 10))
-            card.pack(fill="x", pady=(0, 8))
-            top = ttk.Frame(card, style="FlatPanel.TFrame", borderwidth=0); top.pack(fill="x")
             def choose(rid=release["id"]):
-                self.release_var.set(rid); self.render_components()
-            ttk.Radiobutton(top, style="Panel.TRadiobutton", text=release["id"], variable=self.release_var, value=release["id"], command=choose).pack(side="left")
-            date = datetime.fromtimestamp(release.get("published_at", 0)).strftime("%Y/%m/%d")
-            components = "、".join(self.cat["components"].get(cid, {}).get("name", cid) for cid in release["components"])
-            ttk.Label(card, text=f"作者：{release['author']}  ·  {date}  ·  {components}", style="Panel.TLabel", foreground=MUTED).pack(anchor="w", pady=(5, 3))
-            notes = ttk.Label(card, text=release.get("notes") or "此版本沒有發布備註。", style="Panel.TLabel", wraplength=700)
-            def toggle(label=notes):
-                label.pack_forget() if label.winfo_manager() else label.pack(fill="x", pady=(8, 2))
-            ttk.Button(card, text="發布備註 ▾", command=toggle).pack(anchor="e")
+                self.release_var.set(rid);self.render_components()
+            self.release_cards.add(ReleaseCard(self.release_cards,release,self.cat["components"],self.release_var,choose))
         self.render_components()
 
     def installed_state(self):
@@ -409,7 +404,7 @@ class App(tk.Tk):
             target = release["components"].get(cid) if release else None
             var = tk.StringVar(value=next((k for k, value in labels.items() if value == target), "")); self.override_vars[cid] = var
             box = ttk.Combobox(self.component_frame, textvariable=var, values=list(labels), state="readonly", width=30)
-            box.grid(row=row, column=2, sticky="ew", padx=6); self.component_boxes[cid] = box
+            box.grid(row=row, column=2, sticky="ew", padx=6, pady=6); self.component_boxes[cid] = box
             state_label = ttk.Label(self.component_frame, foreground=GOLD)
             state_label.grid(row=row, column=3, sticky="w", padx=6)
             def update_label(e=None, label=state_label, v=var, mapping=labels, now=installed.get(cid), disabled=unavailable):
@@ -699,7 +694,7 @@ class App(tk.Tk):
         self.history_canvas.pack(side="left",fill="x",expand=True)
         list_bar=ttk.Scrollbar(list_area,orient="vertical",command=self.history_canvas.yview)
         self.history_canvas.configure(yscrollcommand=list_bar.set)
-        self.history_list=ttk.Frame(self.history_canvas)
+        self.history_list=CardGrid(self.history_canvas)
         list_window=self.history_canvas.create_window(0,0,window=self.history_list,anchor="nw")
         self.history_canvas.bind("<Configure>",lambda e:self.history_canvas.itemconfigure(list_window,width=e.width))
         def resize_history(event=None):
@@ -708,8 +703,9 @@ class App(tk.Tk):
             if height>220 and not list_bar.winfo_manager():list_bar.pack(side="right",fill="y",padx=(6,0))
             elif height<=220 and list_bar.winfo_manager():list_bar.pack_forget()
         self.history_list.bind("<Configure>",resize_history)
+        self.history_toggle=self.button(history,"編輯所選版本備註 ▾",self.toggle_history_editor)
+        self.history_toggle.pack_configure(side="top",anchor="w")
         self.history_editor = ttk.Frame(history, style="Panel.TFrame", padding=16)
-        self.history_editor.pack(fill="x")
         self.history_title = ttk.Label(self.history_editor, text="選擇自己的版本以修改備註", style="Panel.TLabel", foreground=GOLD)
         self.history_title.pack(anchor="w", pady=(0, 10))
         self.history_notes = tk.Text(self.history_editor, height=5, bg=SURFACE, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word", padx=12, pady=10, font=("Microsoft JhengHei UI", 10))
@@ -854,7 +850,7 @@ class App(tk.Tk):
     def render_release_admin(self):
         if not self.cat or not hasattr(self, "history_list") or not self.history_list.winfo_exists() or not self.user:
             return
-        for child in self.history_list.winfo_children(): child.destroy()
+        self.history_list.clear()
         rows=[r for r in self.cat["releases"] if r["author_id"]==self.user["uid"]]
         rows.sort(key=lambda r:(r.get("published_at",0),r["id"]), reverse=True)
         self.history_records={r["id"]:r for r in rows}
@@ -865,18 +861,17 @@ class App(tk.Tk):
             record={**publication,"pending":True,"notes":publication.get("notes", ""),"author":publication.get("author") or self.user.get("nickname"),"components":{},"phase":phases[publication["status"]]}
             rows.append(record); self.history_records[record["id"]]=record
         for record in rows:
-            card=ttk.Frame(self.history_list,style="Panel.TFrame",padding=(14,9)); card.pack(fill="x",pady=(0,8))
-            row=ttk.Frame(card,style="FlatPanel.TFrame");row.pack(fill="x")
-            ttk.Radiobutton(row,style="Panel.TRadiobutton",text=record["id"],value=record["id"],variable=self.history_var,command=self.select_history_release).pack(side="left")
             state=record.get("phase") or ("已下架" if record.get("withdrawn") else "已發布")
-            ttk.Label(row,text=state,style="Panel.TLabel",foreground=MUTED).pack(side="right")
-            names="、".join(self.cat["components"].get(cid,{}).get("name",cid) for cid in record["components"])
-            ttk.Label(card,text=f"{record.get('author') or '作者'}  ·  {names or '等待發布處理'}",style="Panel.TLabel",foreground=MUTED).pack(anchor="w",pady=(5,0))
+            self.history_list.add(ReleaseCard(self.history_list,record,self.cat["components"],self.history_var,self.select_history_release,state))
         if not rows:
             ttk.Label(self.history_list,text="你尚未發布版本；發布後可在這裡選擇並修改備註。",foreground=MUTED).pack(anchor="w",pady=12)
         if self.history_var.get() not in self.history_records:self.history_var.set(rows[0]["id"] if rows else "")
         self.select_history_release()
         if hasattr(self,"admin_forms") and self.admin_forms.winfo_exists():self.admin_forms.render_reviews()
+
+    def toggle_history_editor(self):
+        if self.history_editor.winfo_manager():self.history_editor.pack_forget();self.history_toggle.configure(text="編輯所選版本備註 ▾")
+        else:self.history_editor.pack(fill="x",pady=(8,0));self.history_toggle.configure(text="收合備註編輯 ▴")
 
     def select_history_release(self):
         record=self.history_records.get(self.history_var.get())

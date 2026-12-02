@@ -41,7 +41,7 @@ class UITests(Fixture):
             frame = self.app.component_frame
             for cid, box in self.app.component_boxes.items():
                 self.assertLessEqual(box.winfo_x() + box.winfo_width(), frame.winfo_width() + 1)
-            self.assertGreater(self.app.details.winfo_height(), 70)
+            self.assertFalse(self.app.details.winfo_manager())
 
     def test_author_and_admin_views_require_authorization(self):
         self.app.logged_in({'uid': 'none', 'admin': False, 'grant': {}})
@@ -222,4 +222,20 @@ class UITests(Fixture):
         self.app.author_inner.select(1);self.app.update()
         self.assertEqual(len(self.app.history_records),50)
         self.assertLessEqual(self.app.history_canvas.winfo_height(),240)
-        self.assertLessEqual(self.app.history_editor.winfo_y(),330)
+        self.assertFalse(self.app.history_editor.winfo_manager())
+        self.app.toggle_history_editor();self.app.update()
+        gap=self.app.history_editor.winfo_rooty()-(self.app.history_canvas.winfo_rooty()+self.app.history_canvas.winfo_height())
+        self.assertLessEqual(gap,100)
+
+
+    def test_release_cards_use_two_columns_and_collapsed_notes(self):
+        self.app.geometry('1060x730');self.app.update()
+        cards=self.app.release_cards.cards
+        self.assertEqual(self.app.release_cards.columns,2)
+        self.assertEqual([int(card.grid_info()['column']) for card in cards[:2]],[0,1])
+        self.assertTrue(all(not card.note.winfo_manager() for card in cards))
+        self.assertLess(cards[0].winfo_width(),self.app.player.winfo_width()*0.6)
+        cards[0].toggle.invoke();self.app.update()
+        self.assertTrue(cards[0].note.winfo_manager())
+        cards[0].toggle.invoke();self.app.update()
+        self.assertFalse(cards[0].note.winfo_manager())

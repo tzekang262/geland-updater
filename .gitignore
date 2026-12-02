@@ -15,3 +15,5 @@ packages/
 cloudflare/node_modules/
 cloudflare/.dev.vars*
 cloudflare/.wrangler/
+
+/GElandManager.exe
