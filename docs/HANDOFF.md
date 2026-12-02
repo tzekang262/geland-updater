@@ -53,3 +53,9 @@ Discord／Google Client Secret、最高管理者指定及限定 repo 的 GitHub 
 3. 以作者／管理者實際走上傳、送審、發布、撤回，確認整個非同步流程。
 4. 遊戲實機驗收後才登錄正式相容 build、發布 20261202GEland1 並設定推薦。
 5. 管理器更新目前只驗證下載後手動啟動；進階 JSON 管理表單、DPI／視覺／拖放人工驗收、XLSX 修改明細語意驗證與過期 draft 清理仍未完成。
+
+## 最新整合結果
+
+真正的 IPF 驗證已成功：run 46869721555，7 個資源全部通過，回報已寫入 D1；operator QA draft 已清除，沒有玩家發布。真實 D1 競爭兌換通過，臨時 sessions/grants 已清除。證據見 worker-actions-integration.json 與 d1-redemption-integration.json。最新 CI run 46869566241 成功（62 Python + 26 Workers），EXE 已編譯。
+
+管理者回覆不清楚是否有 OAuth 設定，已先引導至 Discord Developer Portal 建立 GEland 漢化管理器應用；勿假定已建立或已拿到 Secret。帳號持有人仍須完成必要 OAuth 與限定 repo 的 GitHub 發布授權。不要重做 Railway。

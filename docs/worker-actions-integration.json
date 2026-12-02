@@ -1,0 +1,17 @@
+{
+  "checked_date": "2026-12-02",
+  "workflow_run": "https://github.com/tzekang262/geland-updater/actions/runs/46869721555",
+  "validation_job_id": "f88d6146-9a12-4478-915c-0291ac4a93fb",
+  "validated_sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+  "validated_size": 22949375,
+  "resource_count": 7,
+  "source_commit": "a88c1a8e5f74f93d384bdcfb4fa9765fb578fe23",
+  "d1_status": "validated",
+  "real_actions_file_validation_passed": true,
+  "real_authenticated_callback_passed": true,
+  "fixture_prepared_by_operator_not_author_upload_api": true,
+  "player_publication_created": false,
+  "real_oauth_tested": false,
+  "full_author_publish_tested": false,
+  "temporary_private_draft_removed": true
+}

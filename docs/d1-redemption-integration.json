@@ -1,0 +1,13 @@
+{
+  "checked_date": "2026-12-02",
+  "real_https_and_remote_d1": true,
+  "competing_redemption_statuses": [
+    200,
+    400
+  ],
+  "grants_created": 1,
+  "temporary_sessions_and_grants_removed": true,
+  "oauth_identities_created": 0,
+  "administrator_accounts_created": 0,
+  "real_oauth_tested": false
+}

@@ -44,3 +44,11 @@
 Python 62 項：61 通過、1 因 Windows symlink 權限跳過；Workers 26 項全通過。包含 SQL 真實競爭兌換、catalog CAS、OAuth 模擬交換、GitHub 私有暫存與公開清單隔離、回報防偽／冪等、授權撤銷、避免錯誤撤回其他 release、發布提交後狀態復原，以及歷史資源規則。
 
 正式 D1 migration 已套用；HTTPS health、Python 驗證 Worker Ed25519 清單簽章、未登入發布 401、偽造驗證回報 401 已通過，見 worker-deployment-verification.json。GitHub／OAuth mock 不代表真實作者登入與發布已驗收；後續真實 Actions 驗證結果另存。
+
+## 遠端整合證據
+
+真實正式文字 IPF（22,949,375 bytes）的 7 資源已經 GitHub Actions 驗證成功，HMAC 回報寫入遠端 D1，見 worker-actions-integration.json。此測試由部署操作人員建立私有 QA 暫存，不代表作者上傳 API／OAuth 已驗收；未產生玩家版本，暫存 draft 已刪除。
+
+已以兩個兩分鐘內失效、無管理權限的拋棄式工作階段，透過真實 HTTPS 同時兌換一個碼，結果一個 200、一個 400，只建立一份 grant；測試 sessions/grants/invite 已清除，未建立 OAuth 身分或管理者，見 d1-redemption-integration.json。
+
+雲端 Windows CI run 46869566241 已通過，含 62 項 Python 與 26 項 Workers 測試，並完成 EXE 編譯。發布者真實登入、GitHub App 自動上傳／整體發布與正式遊戲實測仍待外部帳號設定後驗收。

@@ -35,3 +35,7 @@ D1 交易／競爭兌換的實際測試、原有 API 相容性、GitHub 待驗�
 - https://developers.cloudflare.com/d1/platform/pricing/
 - https://developers.cloudflare.com/workers/platform/limits/
 - https://docs.github.com/en/rest/releases/assets
+
+## 實作更新
+
+Workers／D1 API 已移植並部署，桌面端已接上正式網址與公開公鑰，Actions 驗證／發布工作已入庫。正式 HTTPS 簽章與權限防護、實際 Actions IPF 驗證、遠端 D1 競爭兌換均已有證據。仍缺真實 OAuth 憑證、最高管理者指定與限定 repo 的 GitHub 發布授權；不能把已上線 API 說成完整作者發布驗收完成。
