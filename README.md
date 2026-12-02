@@ -57,6 +57,6 @@ EXE 產物：`dist/GElandManager.exe`，校驗碼：`dist/SHA256SUMS.txt`。單�
 
 ## GitHub 自動化
 
-`.github/workflows/ci.yml` 於 main 推送與 PR 執行測試及 Windows EXE 編譯，保留產物；`v*` 標籤建立 **prerelease**。尚未推送到遠端及實際執行 Actions，不能宣稱雲端編譯成功。
+`.github/workflows/ci.yml` 於 main 推送與 PR 執行測試及 Windows EXE 編譯，保留產物；`v*` 標籤建立 **prerelease**。已推送至 [geland-updater](https://github.com/tzekang262/geland-updater)，[首次 Actions](https://github.com/tzekang262/geland-updater/actions/runs/46852119318) 測試與 Windows EXE 編譯已全部通過。正式部署與遊戲驗收仍未完成，僅可發布開發預覽版本。
 
 公開 repo variables `GELAND_API`、`GELAND_PUBLIC_KEY` 用來配置玩家信任來源；這兩個值可公開。OAuth Secret、簽章私鑰、GitHub Token 不可放進 repo、EXE 或 repo variables。

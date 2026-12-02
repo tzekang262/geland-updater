@@ -4,7 +4,7 @@
 
 ## 一次性外部設定
 
-1. 建立獨立 `tzekang262/geland-updater` repo。GitHub 連接器已認得帳號，但未提供建庫 API，本機 Git Credential Manager 無現有憑證；本次尚未建庫或推送。不要對 geland-market 推送。
+1. 已建立獨立 [tzekang262/geland-updater](https://github.com/tzekang262/geland-updater) repo 並推送；管理者完成 GitHub CLI 裝置授權後，由程式建立，首次 Actions 已通過。不要對 geland-market 推送。
 2. 提供已授權的容器主機與正式 HTTPS 網域。伺服器持久卷包含 SQLite、已發布檔案與 signing.key，必須限制檔案存取、加密備份並確保重新部署不會清空。
 3. Discord Developer Portal 建立 OAuth 應用，redirect URI 為 `https://正式API/auth/callback/discord`，scope 為 identify。
 4. Google Cloud OAuth 建立 Web application，redirect URI 為 `https://正式API/auth/callback/google`，scope 為 openid profile，完成適當的同意畫面與測試者／發布設定。

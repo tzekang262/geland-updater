@@ -20,16 +20,17 @@
 
 `client-config.json` 尚未配置正式 API／公鑰，故 EXE 不能線上安裝。此為刻意阻擋，不是網路錯誤。初始 server registry 使用已檢閱的文字 profile；地圖加密仍阻擋。勿把模擬用 DEFAULT_COMPONENTS 驗證規則當成真實遊戲規則。
 
-## 外部阻礙
+## GitHub 與外部設定
 
-- GitHub 連接器已確認登入 tzekang262，但無 create-repository 工具。
-- `scripts/github_setup.py` 用 Git Credential Manager 只檢查現有登入，不輸出 token；結果無現有憑證，未建立 repo。
-- 嘗試瀏覽器建庫時，Computer Use 因無法可靠判定目前網址被停止。使用者要求重試後，瀏覽器服務連續發生 kernel setup refresh 錯誤，重設仍失敗；再次檢查 Git 憑證仍不存在。勿繞過該限制或自動填使用者憑證。
-- 尚未提供容器主機、HTTPS 網域、Discord/Google OAuth secret。只能由使用者在正式服務安全設定；不要索取貼在聊天中。
+已透過官方 GitHub CLI 2.106.0 裝置授權完成 tzekang262 身分確認，建立 https://github.com/tzekang262/geland-updater 並推送 main。首次 Actions run 46852119318 全部通過。市場專案未修改。
+
+GitHub CLI 可攜版位於 runtime/tools/gh.exe，GH_CONFIG_DIR 指向 runtime/github-cli；這些內容不入 Git，也不能上傳憑證。不要輸出 gh token 或 hosts.yml 內容。
+
+瀏覽器工具仍有 kernel setup refresh 啟動錯誤，但 GitHub 已可透過 CLI 處理。尚缺容器主機、HTTPS 網域、Discord/Google OAuth 設定與正式遊戲實測。
 
 ## 下一步
 
-1. 將目前專案推送獨立 geland-updater repo，確認 Actions 真正通過。
+1. 確認開發預覽 Releases 產物與最新文件；GitHub 首次測試／EXE 編譯已通過。
 2. 完成官方字典覆蓋層還原遊戲實測，才核准候選 build。遊戲若仍執行中，只能讀取。
 3. 解決世界地圖加密內容驗證，不能只看 ZIP 標頭或 SHA-256 就宣告資源正確。
 4. 建立正式持久卷／TLS／反向代理限速部署；在外部帳號完成 OAuth 應用設定與 provider:subject 管理者綁定。
