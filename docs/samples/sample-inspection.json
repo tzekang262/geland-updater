@@ -1,0 +1,87 @@
+{
+  "game": {
+    "release/ge.exe": {
+      "sha256": "dc02525b0db20337e43779b88a30aa413fab0c3d23c9af5660fb2a3e17096031",
+      "size": 11290464
+    },
+    "ge.exe": {
+      "sha256": "e5eaf13b2af18d7b4278c302411d934c655eababab6aa14ea6429e4a6040f636",
+      "size": 3371008
+    },
+    "ge/dictionary.ipf": {
+      "sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+      "size": 22949375,
+      "entries": 7,
+      "encrypted": false
+    },
+    "ge/dictionary00000.ipf": {
+      "sha256": "9ebcc1dc7e7184694e51cca1ecc9b03d70592e5eb3583bf492bb358f342ca6ba",
+      "size": 22552672,
+      "entries": 6,
+      "encrypted": true
+    },
+    "ge/ui00041.ipf": {
+      "sha256": "d4efc6b5095650cb857247178be388f66f65bd14498f03138983d813a66eafb7",
+      "size": 23781642,
+      "entries": 196,
+      "encrypted": true
+    }
+  },
+  "samples": {
+    "20261202GEland1": {
+      "sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+      "size": 22949375,
+      "resources": {
+        "9683c0d524e8c56d7f763ec6": {
+          "sha256": "4f0bf80813be89334f812804bfbc1e6fb76cfb56a27bb01cc45695d2b80a173a",
+          "size": 11208,
+          "crc32": "f0897167"
+        },
+        "968e7190d573": {
+          "sha256": "36d4f398a5e7f532c11694c4b0f3aa19260a45994cda604391b5580016f0ecfe",
+          "size": 11210,
+          "crc32": "ce50b2b4"
+        },
+        "906923175eb36edf208c2abd0a13": {
+          "sha256": "6ac125f7f5f5420e6db7dc07b92edc78125931b0393ccf5c1046c0395c57f9b1",
+          "size": 159330973,
+          "crc32": "ce733cc7"
+        },
+        "906923175eb36edf208c5b1cd45918e04b06b72c": {
+          "sha256": "7cfb380460f8152be92b1965d5f41e8db61772a92312eb277611242244beafb6",
+          "size": 25835604,
+          "crc32": "5094685f"
+        },
+        "9850a211589b731dba0737dfabaafe": {
+          "sha256": "cf8a8bdad779168b30caf83c45cde8ebd14ecc9a05844d339d60e479e620ec02",
+          "size": 2762,
+          "crc32": "de78dac8"
+        },
+        "95cc4d7999ba03f674a4b90c2432a4e5aaec5c01": {
+          "sha256": "1bd3c41529acdc55d58819b636e4b261b408ec805b5eb25b3d05ac531eca7f3b",
+          "size": 145,
+          "crc32": "cda7cfd2"
+        },
+        "b7c566ff8d70ce04": {
+          "sha256": "5fed5b453123a2f3fe4aa147a54a481291d11f4a1da3e9fafdc76f5b171b247c",
+          "size": 1638,
+          "crc32": "bfd22ff2"
+        }
+      },
+      "archival_identical": true
+    },
+    "original-folder-dictionary": {
+      "sha256": "22023e7ad02c5ef974fb5687f6960dfc737dc4b5e80c7144797d47515f4ddc79",
+      "contains_chinese_text": true,
+      "approved_as_original": false
+    }
+  },
+  "warnings": [
+    "原文/dictionary.ipf 含中文譯文，不可當作原廠英文備份。",
+    "遊戲仍在執行中；未寫入任何遊戲檔案。",
+    "世界地圖為加密 IPF，尚未完成內容驗證；發布與安裝會阻擋。",
+    "原廠英文還原來源尚未確認；未建立正式可安裝版本清單。",
+    "資源檔名為 GE 特殊編碼，驗證其原始位元組；從不解出至磁碟。"
+  ],
+  "production_ready": false
+}

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+runtime/
+.env
+*.pem
+*.key
+*.db*
+packages/

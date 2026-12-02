@@ -1,0 +1,29 @@
+{
+  "official_ipf_sha256": "9ebcc1dc7e7184694e51cca1ecc9b03d70592e5eb3583bf492bb358f342ca6ba",
+  "all_six_resource_crcs_verified": true,
+  "source_text_ids": 270013,
+  "english_text_ids": 270013,
+  "translation_text_ids": 270013,
+  "all_id_sets_equal": true,
+  "official_text_entries_containing_cjk": 0,
+  "translated_text_entries_containing_cjk": 255689,
+  "source_resource_identical": true,
+  "language_set_identical": true,
+  "official_english_examples": [
+    {
+      "id": "1",
+      "text": "Obtaining %d.."
+    },
+    {
+      "id": "2",
+      "text": "%s Percentage Box"
+    },
+    {
+      "id": "3",
+      "text": "You can't receive the reward as your inventory is full. Please check your inventory slots."
+    }
+  ],
+  "original_dictionary00000_is_verified_source": true,
+  "copying_original_to_dictionary_ipf_in_game_tested": false,
+  "extracted_resource_zip_is_not_installable": true
+}

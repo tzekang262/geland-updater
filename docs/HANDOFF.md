@@ -1,0 +1,41 @@
+# GEland 漢化管理器開發交接
+
+## 使用者目標
+
+正式 Windows 免安裝 EXE，免登入玩家安裝／回退／原廠還原；獨立元件版本、多作者 OAuth 授權、管理者發布與工具管理、安全後端、GitHub Actions。保持市場網站不變。完整需求請保留原對話，本 repo 的 SPEC／ADMIN／TESTS 記錄目前實作與差距。
+
+## 工作目錄與外部資料
+
+原始碼：`D:\GPT\漢化`。
+遊戲：`D:\Steam D\steamapps\common\Granado Espada For SEA`。
+漢化來源：`C:\Users\KANG\Desktop\漢化`（只讀，本次未更動）。
+
+目前正式漢化名稱 `20261202GEland1`，兩份 IPF 相同。遊戲 ge/dictionary00000.ipf 已經 6/6 資源 CRC 驗證，來源 XML／LanguageSet 與譯本相同，270,013 個文字 ID 全對應。原廠文字無 CJK，譯本 255,689 筆含 CJK。
+
+使用者指出通常 dictionary.ipf 與 dictionary00000.ipf 同時存在，移除前者、保留後者可還原。已實作 remove-overlay 還原模型與故障復原測試，但正式候選 build 的 restore_approved 仍為 false，需實機驗收。不要把解密研究 ZIP 裝入遊戲，也不要改動 dictionary00000.ipf。
+
+## 已建立
+
+核心、桌面、SQLite 後端、OAuth/PKCE、作者授權、送審與發布、工具管理、原生文字 IPF 規則、交易日誌、自動測試、Docker 與 GitHub 工作流程。EXE 本機產物位於 dist，是否最新以 test-results 與 SHA256SUMS 為準。
+
+`client-config.json` 尚未配置正式 API／公鑰，故 EXE 不能線上安裝。此為刻意阻擋，不是網路錯誤。初始 server registry 使用已檢閱的文字 profile；地圖加密仍阻擋。勿把模擬用 DEFAULT_COMPONENTS 驗證規則當成真實遊戲規則。
+
+## 外部阻礙
+
+- GitHub 連接器已確認登入 tzekang262，但無 create-repository 工具。
+- `scripts/github_setup.py` 用 Git Credential Manager 只檢查現有登入，不輸出 token；結果無現有憑證，未建立 repo。
+- 嘗試瀏覽器建庫時，Computer Use 因無法可靠判定目前網址被停止。使用者要求重試後，瀏覽器服務連續發生 kernel setup refresh 錯誤，重設仍失敗；再次檢查 Git 憑證仍不存在。勿繞過該限制或自動填使用者憑證。
+- 尚未提供容器主機、HTTPS 網域、Discord/Google OAuth secret。只能由使用者在正式服務安全設定；不要索取貼在聊天中。
+
+## 下一步
+
+1. 將目前專案推送獨立 geland-updater repo，確認 Actions 真正通過。
+2. 完成官方字典覆蓋層還原遊戲實測，才核准候選 build。遊戲若仍執行中，只能讀取。
+3. 解決世界地圖加密內容驗證，不能只看 ZIP 標頭或 SHA-256 就宣告資源正確。
+4. 建立正式持久卷／TLS／反向代理限速部署；在外部帳號完成 OAuth 應用設定與 provider:subject 管理者綁定。
+5. 用真實後端發布 20261202GEland1，設定推薦，重新建置一次含固定正式公鑰的 EXE，再完成端到端驗收。
+6. 補齊 TESTS.md 的未完成項目；特別是 EXE 人工拖放／DPI、進階管理表單、XLSX 差異生成與原地自動更新。
+
+## 注意
+
+runtime 內有研究解密副本與報告，不入 Git。只公開 docs/samples 內的雜湊／規則／統計。不要提交私鑰、.env、SQLite、原廠或漢化 IPF／解密 XML；正式檔案應走已授權發布來源。

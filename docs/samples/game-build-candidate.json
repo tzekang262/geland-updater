@@ -1,0 +1,19 @@
+{
+  "id": "SEA-284270-review",
+  "exe_path": "release/ge.exe",
+  "exe_sha256": "dc02525b0db20337e43779b88a30aa413fab0c3d23c9af5660fb2a3e17096031",
+  "fingerprints": {
+    "updater.revision.txt": "74d75070923085205e585fcf785cbdd1a5e05e9e9bbb2bc3ae9c0975567a45bb",
+    "ge/dictionary00000.ipf": "9ebcc1dc7e7184694e51cca1ecc9b03d70592e5eb3583bf492bb358f342ca6ba"
+  },
+  "originals": {
+    "text": "9ebcc1dc7e7184694e51cca1ecc9b03d70592e5eb3583bf492bb358f342ca6ba"
+  },
+  "original_sources": {
+    "text": {
+      "path": "ge/dictionary00000.ipf",
+      "mode": "remove-overlay",
+      "restore_approved": false
+    }
+  }
+}

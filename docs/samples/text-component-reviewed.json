@@ -1,0 +1,44 @@
+{
+  "name": "文字漢化",
+  "target": "ge/dictionary.ipf",
+  "ipf_profile": {
+    "format": "ge-obfuscated-zip-v1",
+    "entries": {
+      "9683c0d524e8c56d7f763ec6": {
+        "kind": "immutable",
+        "max_size": 65536,
+        "immutable_sha256": "4f0bf80813be89334f812804bfbc1e6fb76cfb56a27bb01cc45695d2b80a173a"
+      },
+      "968e7190d573": {
+        "kind": "immutable",
+        "max_size": 65536,
+        "immutable_sha256": "36d4f398a5e7f532c11694c4b0f3aa19260a45994cda604391b5580016f0ecfe"
+      },
+      "906923175eb36edf208c2abd0a13": {
+        "kind": "dictionary-source",
+        "max_size": 318661946,
+        "language_set_sha256": "a09334a85d1304f68b319e6cd7414d17a5757cb6bf95815d5a3cf1adaf27822b"
+      },
+      "906923175eb36edf208c5b1cd45918e04b06b72c": {
+        "kind": "dictionary-text",
+        "max_size": 51671208
+      },
+      "9850a211589b731dba0737dfabaafe": {
+        "kind": "immutable",
+        "max_size": 65536,
+        "immutable_sha256": "cf8a8bdad779168b30caf83c45cde8ebd14ecc9a05844d339d60e479e620ec02"
+      },
+      "95cc4d7999ba03f674a4b90c2432a4e5aaec5c01": {
+        "kind": "immutable",
+        "max_size": 65536,
+        "immutable_sha256": "1bd3c41529acdc55d58819b636e4b261b408ec805b5eb25b3d05ac531eca7f3b"
+      },
+      "b7c566ff8d70ce04": {
+        "kind": "immutable",
+        "max_size": 65536,
+        "immutable_sha256": "5fed5b453123a2f3fe4aa147a54a481291d11f4a1da3e9fafdc76f5b171b247c"
+      }
+    },
+    "reviewed_sample_sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc"
+  }
+}

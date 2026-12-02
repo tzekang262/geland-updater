@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "tk_started": true,
+  "menu": [
+    "漢化管理",
+    "其他工具",
+    "設定"
+  ],
+  "windows_drop_hook_enabled": true,
+  "production_api_configured": false,
+  "frozen": true,
+  "verified_date": "2026-12-02",
+  "exe_sha256": "3109bac8b1d62eab81edbcaabcac8d85662ba5e6e2dfd561873a05090b168bf0",
+  "exe_size": 15134238,
+  "automated_tests_total": 51,
+  "automated_tests_passed": 50,
+  "automated_tests_skipped": 1,
+  "real_game_files_modified": false,
+  "visual_acceptance_completed": false
+}

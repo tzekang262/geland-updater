@@ -1,0 +1,63 @@
+"""HTTPS API client and per-deployment catalog rollback protection."""
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+from .core import SafetyError, atomic_json, canonical, download, https_url, read_json, verify_catalog
+
+
+class Client:
+    def __init__(self, config, home=None):
+        self.config = config
+        self.base = config.get("api", "").rstrip("/")
+        self.hosts = config.get("download_hosts", [])
+        self.home = Path(home or os.environ.get("GELAND_CLIENT_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "GElandManager")
+        self.home.mkdir(parents=True, exist_ok=True)
+        self.token = ""  # Deliberately memory-only. No bearer token in plain-text settings.
+
+    def request(self, path, payload=None, raw=None):
+        if not self.base:
+            raise SafetyError("尚未配置正式發布服務；請先完成部署設定")
+        https_url(self.base + path, [urlsplit(self.base).hostname])
+        data = raw if raw is not None else canonical(payload) if payload is not None else None
+        headers = {"User-Agent": "GElandManager/0.1", "Content-Type": "application/octet-stream" if raw is not None else "application/json"}
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        # Never forward authenticated requests through redirects.
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                raise SafetyError("API 不允許重新導向")
+        try:
+            with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(self.base + path, data=data, headers=headers), timeout=60) as response:
+                result = response.read(8 * 1024 * 1024 + 1)
+                if len(result) > 8 * 1024 * 1024:
+                    raise SafetyError("API 回應過大")
+                return json.loads(result)
+        except urllib.error.HTTPError as exc:
+            try:
+                error = json.loads(exc.read(4096)).get("error", "伺服器拒絕請求")
+            except (ValueError, AttributeError):
+                error = "伺服器拒絕請求"
+            raise SafetyError(error) from exc
+
+    def catalog(self):
+        key = self.config.get("public_key", "")
+        identity = hashlib.sha256((self.base + key).encode()).hexdigest()
+        state_path = self.home / (identity + ".trust.json")
+        state = read_json(state_path, {"sequence": 0})
+        cat = verify_catalog(self.request("/catalog"), key, state["sequence"])
+        atomic_json(state_path, {"sequence": cat["sequence"]})
+        return cat
+
+    def fetch(self, version):
+        return download(version["url"], self.hosts, version["sha256"], version["size"])
+
+    def start_login(self, provider, link=False):
+        import secrets
+        verifier = secrets.token_urlsafe(48)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        return self.request("/auth/start", {"provider": provider, "challenge": challenge, "link": link}), verifier
