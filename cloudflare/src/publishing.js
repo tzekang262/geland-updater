@@ -77,6 +77,24 @@ export class Publishing {
     return this.publicStatus(await this.s.row('SELECT * FROM publications WHERE id=?',id));
   }
   publicStatus(row) {return {id:row.release_id,publication_id:row.id,author_id:row.uid,status:row.status,pending:row.status==='awaiting_review',pending_validation:['validating','publishing'].includes(row.status),notes:JSON.parse(row.request).notes||'',created:row.created,error:row.error};}
+  async cleanupRetired() {
+    if(!this.gh.configured())return;
+    const cat=await this.s.catalog();
+    const rows=await this.s.rows("SELECT * FROM publications WHERE status='published' AND github_release_id IS NOT NULL ORDER BY created LIMIT 1000");
+    for(const row of rows) {
+      const request=JSON.parse(row.request);
+      if(request.kind==='manager' || cat.releases.some(r=>r.id===row.release_id))continue;
+      // A retained release may still inherit a file hosted by this older release.
+      const release=await this.gh.api('/releases/'+row.github_release_id).catch(error=>{if(error.upstreamStatus===404)return null;throw error;});
+      if(release && release.tag_name!=='translation-'+row.release_id)continue;
+      const current=await this.s.catalog();
+      if(current.releases.some(r=>r.id===row.release_id))continue;
+      const urls=new Set([...current.versions.map(v=>v.url),...current.releases.map(r=>r.details),current.manager_update?.url]);
+      if(release && release.assets.some(a=>urls.has(a.browser_download_url)))continue;
+      if(release)await this.gh.api('/releases/'+row.github_release_id,'DELETE');
+      await this.s.db.batch([this.s.q("UPDATE publications SET status='retired' WHERE id=? AND status='published'",row.id),this.s.audit(row.uid,'release.retention_cleanup',{id:row.release_id})]);
+    }
+  }
   async cleanupExpired() {
     if(!this.gh.configured())return {cleaned:0};
     const jobs=await this.s.rows("SELECT * FROM uploads WHERE expires<? AND release_id IS NOT NULL AND status NOT IN ('expired','cleanup_blocked') ORDER BY expires LIMIT 10",now());
@@ -158,7 +176,7 @@ export class Publishing {
           return {noChange:true};
         }
         // Recheck inherited compatibility against the latest catalog inside the CAS retry.
-        const components=validatePublication(cat,request,user),author=user.admin?'GEland':user.grant.name;
+        const components=validatePublication(cat,request,user),author=user.nickname||(user.admin?'GEland':user.grant.name);
         for(const [cid,{job,url}] of Object.entries(verified)) {
           const vid=request.id+'.'+cid;
           cat.policies||={};cat.policies[job.policy_sha256]=JSON.parse(job.policy);

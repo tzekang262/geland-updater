@@ -59,6 +59,8 @@ class App(tk.Tk):
         style.map("TCombobox", fieldbackground=[("readonly", BG), ("disabled", PANEL)], foreground=[("disabled", MUTED), ("readonly", TEXT)], selectbackground=[("readonly", BG)], selectforeground=[("readonly", TEXT)])
         style.configure("TCheckbutton", background=BG, foreground=TEXT, indicatorbackground=BG, indicatorforeground=GOLD, padding=(0, 4))
         style.map("TCheckbutton", background=[("active", BG), ("disabled", BG)], foreground=[("disabled", MUTED)], indicatorbackground=[("selected", GOLD), ("disabled", PANEL)])
+        from .rounded_theme import install as install_rounded_theme
+        install_rounded_theme(self, style)
         self.option_add("*TCombobox*Listbox.background", SURFACE)
         self.option_add("*TCombobox*Listbox.foreground", TEXT)
         self.queue = queue.Queue(); self.busy = False; self.cat = None; self.user = None; self.bundle = None
@@ -261,7 +263,7 @@ class App(tk.Tk):
         controls.columnconfigure(0, weight=1)
         controls.columnconfigure(1, weight=2)
         ttk.Label(controls, text="遊戲安裝目錄", style="Panel.TLabel", foreground=GOLD).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 6))
-        path = ttk.Frame(controls, style="Panel.TFrame", borderwidth=0); path.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        path = ttk.Frame(controls, style="FlatPanel.TFrame", borderwidth=0); path.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         ttk.Entry(path, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.button(path, "選擇目錄", self.choose_path); self.button(path, "自動偵測", self.discover)
         ttk.Label(controls, text="發布作者", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
@@ -269,11 +271,13 @@ class App(tk.Tk):
         self.author_box = ttk.Combobox(controls, textvariable=self.author_var, state="readonly", width=16)
         self.author_box.grid(row=3, column=0, sticky="ew", padx=(0, 14))
         self.author_box.bind("<<ComboboxSelected>>", lambda e: self.render_releases())
-        releases = ttk.Frame(controls, style="Panel.TFrame", borderwidth=0); releases.grid(row=3, column=1, sticky="ew")
+        releases = ttk.Frame(controls, style="FlatPanel.TFrame", borderwidth=0); releases.grid(row=3, column=1, sticky="ew")
         self.release_box = ttk.Combobox(releases, textvariable=self.release_var, state="readonly", width=23)
         self.release_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.release_box.bind("<<ComboboxSelected>>", lambda e: self.render_components())
         self.button(releases, "檢查更新", self.refresh)
+        self.release_cards = ttk.Frame(self.player)
+        self.release_cards.pack(fill="x", pady=(0, 14))
         heading = ttk.Frame(self.player); heading.pack(fill="x", pady=(0, 7))
         ttk.Label(heading, text="安裝元件", style="Section.TLabel").pack(side="left")
         self.build_label = ttk.Label(heading, text="原廠版本：尚未偵測 · 目前安裝：尚未讀取", foreground=MUTED, font=("Microsoft JhengHei UI", 9))
@@ -336,11 +340,29 @@ class App(tk.Tk):
     def render_releases(self):
         if not self.cat:
             return
-        releases = [r for r in reversed(self.cat["releases"]) if not r["withdrawn"] and (self.author_var.get() == "全部作者" or r["author"] == self.author_var.get())]
+        releases = [r for r in sorted(self.cat["releases"], key=lambda r: (r.get("published_at", 0), r["id"]), reverse=True) if not r["withdrawn"] and (self.author_var.get() == "全部作者" or r["author"] == self.author_var.get())]
         self.release_box["values"] = [r["id"] for r in releases]
         ids = [r["id"] for r in releases]
         if self.release_var.get() not in ids:
             self.release_var.set(self.cat["recommended"] if self.cat["recommended"] in ids else ids[0] if ids else "")
+        for child in self.release_cards.winfo_children(): child.destroy()
+        from datetime import datetime
+        for release in releases:
+            card = ttk.Frame(self.release_cards, style="Panel.TFrame", padding=(14, 10))
+            card.pack(fill="x", pady=(0, 8))
+            top = ttk.Frame(card, style="FlatPanel.TFrame", borderwidth=0); top.pack(fill="x")
+            def choose(rid=release["id"]):
+                self.release_var.set(rid); self.render_components()
+            ttk.Radiobutton(top, style="Panel.TRadiobutton", text=release["id"], variable=self.release_var, value=release["id"], command=choose).pack(side="left")
+            if release["id"] == self.cat.get("recommended"):
+                ttk.Label(top, text="GEland 推薦", style="Panel.TLabel", foreground=GOLD).pack(side="right")
+            date = datetime.fromtimestamp(release.get("published_at", 0)).strftime("%Y/%m/%d")
+            components = "、".join(self.cat["components"].get(cid, {}).get("name", cid) for cid in release["components"])
+            ttk.Label(card, text=f"作者：{release['author']}  ·  {date}  ·  {components}", style="Panel.TLabel", foreground=MUTED).pack(anchor="w", pady=(5, 3))
+            notes = ttk.Label(card, text=release.get("notes") or "此版本沒有發布備註。", style="Panel.TLabel", wraplength=700)
+            def toggle(label=notes):
+                label.pack_forget() if label.winfo_manager() else label.pack(fill="x", pady=(8, 2))
+            ttk.Button(card, text="發布備註 ▾", command=toggle).pack(anchor="e")
         self.render_components()
 
     def installed_state(self):
@@ -471,6 +493,11 @@ class App(tk.Tk):
         ttk.Label(row, text="新增登入方式", foreground=MUTED).pack(side="left", padx=(0, 12))
         self.link_buttons = {provider: self.button(row, "綁定 " + title, lambda p=provider: self.login(p, True)) for provider, title in (("discord", "Discord"), ("google", "Google"))}
         ttk.Label(self.settings, text="登入：進入你的帳號。綁定：登入後新增另一種登入方式，共用原有權限與發布紀錄。", foreground=MUTED, wraplength=700, font=("Microsoft JhengHei UI", 10)).pack(anchor="w", pady=(0, 10))
+        profile = ttk.Frame(self.settings); profile.pack(fill="x", pady=(0, 12))
+        ttk.Label(profile, text="發布暱稱", foreground=GOLD).pack(side="left", padx=(0, 10))
+        self.nickname_var = tk.StringVar()
+        ttk.Entry(profile, textvariable=self.nickname_var, width=24).pack(side="left", padx=(0, 8))
+        self.button(profile, "儲存暱稱", self.save_nickname)
         fields = ttk.Frame(self.settings); fields.pack(fill="x")
         fields.columnconfigure(0, weight=1); fields.columnconfigure(1, weight=1)
         for col, title in enumerate(("帳號代碼", "一次性作者授權碼")):
@@ -572,6 +599,12 @@ class App(tk.Tk):
             self.job("請在瀏覽器完成登入，管理器會自動接收結果…", poll, accepted)
         self.job("建立安全登入流程…", lambda: self.client.start_login(provider, link), done)
 
+    def save_nickname(self):
+        require(self.user is not None, "請先登入作者帳號")
+        nickname = self.nickname_var.get().strip()
+        require(1 <= len(nickname) <= 40, "暱稱須為 1 至 40 字")
+        self.job("儲存發布暱稱…", lambda: self.client.request("/profile", {"nickname": nickname}), lambda user: (self.logged_in(user), self.refresh()))
+
     def logged_in(self, user):
         self.auth_pending = False
         signature=(bool(user['admin']),tuple(sorted(user['grant'].get('components',[]))))
@@ -580,6 +613,7 @@ class App(tk.Tk):
             self.sync_navigation()
         self.author_role_signature=signature
         self.user = user
+        self.nickname_var.set(user.get("nickname", user.get("grant", {}).get("name", "GEland" if user.get("admin") else "")))
         self.update_auth_controls()
         self.account_code.set(user["uid"])
         name = "最高管理者" if user["admin"] else user["grant"].get("name", "尚未授權的帳號")

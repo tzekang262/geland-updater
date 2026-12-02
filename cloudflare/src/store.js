@@ -1,3 +1,4 @@
+import {retainReleases} from './retention.js';
 import {ApiError,requireThat,hash,randomToken,now,canonical} from './security.js';
 import {initialCatalog,checkCatalog,checkGrant} from './catalog.js';
 
@@ -17,7 +18,7 @@ export class Store {
     for(let attempt=0;attempt<4;attempt++) {
       const row=await this.catalogRow(), cat=JSON.parse(row.value), result=await fn(cat);
       if(result?.noChange)return result;
-      cat.sequence++;checkCatalog(cat);const mutation=randomToken();
+      retainReleases(cat);cat.sequence++;checkCatalog(cat);const mutation=randomToken();
       const out=await this.db.batch([
         this.q("UPDATE settings SET value=?,revision=revision+1,mutation=? WHERE key='catalog' AND revision=?",JSON.stringify(cat),mutation,row.revision),
         this.q("INSERT INTO audit(time,uid,action,detail) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE key='catalog' AND mutation=?)",now(),uid,action,JSON.stringify(detail),mutation)
@@ -32,7 +33,18 @@ export class Store {
     const admin=identities.some(i=>admins.has(i.provider+':'+i.subject));
     const row=await this.row('SELECT payload FROM grants WHERE uid=?',uid);let grant=row?JSON.parse(row.payload):{};
     if(grant.expires<=now() || !grant.expires || grant.revoked)grant={};
-    return {uid,admin,grant,providers:identities.map(i=>i.provider)};
+    const profile=await this.row("SELECT value FROM settings WHERE key=?", "profile:"+uid);
+    return {uid,admin,grant,nickname:profile?JSON.parse(profile.value).nickname:(admin?"GEland":grant.name||""),providers:identities.map(i=>i.provider)};
+  }
+  async profile(user,nickname) {
+    requireThat(user.admin || user.grant.components?.length,'未獲作者授權',403);
+    requireThat(typeof nickname==='string','暱稱無效');nickname=nickname.trim();
+    requireThat(nickname.length>=1 && nickname.length<=40 && !/[\u0000-\u001f\u007f]/.test(nickname),'暱稱須為 1 至 40 字且不可包含控制字元');
+    await this.db.batch([this.q("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",'profile:'+user.uid,JSON.stringify({nickname})),this.audit(user.uid,'profile.nickname',{nickname})]);
+    await this.mutate(user.uid,'profile.public_name',{},cat=>{
+      for(const item of [...cat.releases,...cat.versions])if(item.author_id===user.uid)item.author=nickname;
+    });
+    return this.userById(user.uid);
   }
   async user(token) {
     requireThat(typeof token==='string' && token.length>=32 && token.length<=200,'請先登入',401);

@@ -52,6 +52,7 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
     if(upload)return response(await new Publishing(store).upload(user,upload[1],upload[2],request));
     const body=await jsonBody(request);
     if(path==='/logout') {await store.q('DELETE FROM sessions WHERE hash=?',await hash(bearer(request))).run();return response({ok:true});}
+    if(path==='/profile')return response(await store.profile(user,body.nickname));
     if(path==='/invite')return response(await store.invite(user,body));
     if(path==='/redeem')return response(await store.redeem(user,body.code));
     if(path==='/grant')return response(await store.grant(user,body.uid,body.grant));
@@ -78,5 +79,6 @@ export async function cleanup(env) {
   const store=new Store(env);
   await store.db.batch([store.q('DELETE FROM sessions WHERE expires<?',now()),store.q('DELETE FROM flows WHERE expires<?',now()),store.q('DELETE FROM request_limits WHERE expires<?',now())]);
   await new Publishing(store).cleanupExpired();
+  await new Publishing(store).cleanupRetired();
 }
 export default {fetch:handle,scheduled:(_event,env,ctx)=>ctx.waitUntil(cleanup(env))};
