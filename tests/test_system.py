@@ -90,6 +90,16 @@ class InstallTests(Fixture):
         self.assert_file("text", self.payloads["t1"])
         self.assert_file("map", self.payloads["m1"])
 
+    def test_historical_version_keeps_its_verified_resource_policy(self):
+        from geland.core import canonical
+        policy = copy.deepcopy(self.cat['components']['text'])
+        policy_id = sha256(canonical(policy)); self.cat['policies'] = {policy_id: policy}
+        for version in self.cat['versions']:
+            if version['component'] == 'text': version['validation_policy_id'] = policy_id
+        self.cat['components']['text']['required_resources'] = ['dictionary/future-layout.xml']
+        self.install('r2', ['text']); self.install('r1', ['text'])
+        self.assert_file('text', self.payloads['t1'])
+
     def test_restore_originals_and_preserve_unselected(self):
         self.install("r2"); self.installer.restore(["text"])
         self.assert_file("text", self.original["text"])

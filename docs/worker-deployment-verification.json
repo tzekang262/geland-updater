@@ -1,0 +1,19 @@
+{
+  "checked_date": "2026-12-02",
+  "api": "https://geland-updater-api.tzekang262.workers.dev",
+  "health": {
+    "ok": true,
+    "backend": "cloudflare-d1",
+    "providers": [],
+    "publishing_configured": false,
+    "signing_configured": true
+  },
+  "catalog_signature_verified": true,
+  "sequence": 1,
+  "unmade_map_disabled": true,
+  "unauthenticated_publish_status": 401,
+  "forged_validation_callback_status": 401,
+  "published_translation_count": 0,
+  "real_oauth_tested": false,
+  "real_game_install_tested": false
+}

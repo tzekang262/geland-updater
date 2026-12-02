@@ -1,0 +1,31 @@
+name: Validate staged translation upload
+run-name: 驗證檔案 ${{ inputs.job_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Server-issued validation job UUID
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ inputs.job_id }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Validate hash, IPF resources and workbook structure
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          GELAND_API: ${{ vars.GELAND_API }}
+          VALIDATION_SECRET: ${{ secrets.GELAND_VALIDATION_SECRET }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/ci_publishing.py validate

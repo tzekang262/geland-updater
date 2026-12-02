@@ -158,6 +158,9 @@ def validate_catalog(catalog):
         ids.add(v["id"])
         require(v["component"] in components and v.get("game_builds") and v.get("compatibility"), "元件相容資訊不足")
         require(re.fullmatch(r"[0-9a-f]{64}", v["sha256"]) and 0 < v["size"] <= MAX_FILE, "元件雜湊或大小無效")
+        if v.get("validation_policy_id"):
+            policy = catalog.get("policies", {}).get(v["validation_policy_id"])
+            require(policy and sha256(canonical(policy)) == v["validation_policy_id"] and policy.get("target") == components[v["component"]]["target"], "元件資源驗證規則不存在或目標不符")
     releases = set()
     for r in catalog.get("releases", []):
         require(SAFE_ID.fullmatch(r["id"]) and r["id"] not in releases, "整體發布 ID 重複或無效")
@@ -466,7 +469,8 @@ class Installer:
                     continue
                 data = fetch(v)
                 require(len(data) == v["size"] and sha256(data) == v["sha256"], "元件下載完整性驗證失敗")
-                validate_ipf(data, self.catalog["components"][cid])
+                policy = self.catalog.get("policies", {}).get(v.get("validation_policy_id"), self.catalog["components"][cid])
+                validate_ipf(data, policy)
                 staged[cid] = data
             new = json.loads(json.dumps(state))
             new["build"] = self.build

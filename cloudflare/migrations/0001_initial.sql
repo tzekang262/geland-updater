@@ -1,0 +1,18 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0, mutation TEXT);
+CREATE TABLE identities (provider TEXT NOT NULL, subject TEXT NOT NULL, uid TEXT NOT NULL, PRIMARY KEY(provider,subject), UNIQUE(uid,provider));
+CREATE INDEX identity_uid ON identities(uid);
+CREATE TABLE sessions (hash TEXT PRIMARY KEY, uid TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX session_expiry ON sessions(expires);
+CREATE TABLE grants (uid TEXT PRIMARY KEY, payload TEXT NOT NULL);
+CREATE TABLE invites (hash TEXT PRIMARY KEY, payload TEXT NOT NULL, expires INTEGER NOT NULL, redeemed_uid TEXT, redemption TEXT UNIQUE, redeemed_at INTEGER);
+CREATE TABLE flows (state TEXT PRIMARY KEY, provider TEXT NOT NULL, challenge TEXT NOT NULL, verifier TEXT NOT NULL, expires INTEGER NOT NULL, link_uid TEXT, uid TEXT, complete INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX flow_expiry ON flows(expires);
+CREATE TABLE uploads (id TEXT PRIMARY KEY, uid TEXT NOT NULL, component TEXT NOT NULL, kind TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, policy TEXT NOT NULL, policy_sha256 TEXT NOT NULL, release_id INTEGER, asset_id INTEGER, status TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, nonce TEXT NOT NULL, head_sha TEXT, result TEXT, error TEXT);
+CREATE INDEX upload_owner_hash ON uploads(uid,component,sha256,kind,created);
+CREATE TABLE publications (id TEXT PRIMARY KEY, release_id TEXT NOT NULL UNIQUE, uid TEXT NOT NULL, request TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL, nonce TEXT NOT NULL, head_sha TEXT, github_release_id INTEGER, result TEXT, error TEXT);
+CREATE INDEX publication_owner ON publications(uid,created);
+CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, uid TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
+CREATE INDEX audit_time ON audit(time);
+CREATE TABLE request_limits (bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX request_limit_expiry ON request_limits(expires);

@@ -1,5 +1,9 @@
 {
-  "api": "",
-  "public_key": "",
-  "download_hosts": []
+  "api": "https://geland-updater-api.tzekang262.workers.dev",
+  "public_key": "NLrHtTvILlf9j3dWm7r6sRKzDq39MVRynPwFFWpa62w=",
+  "download_hosts": [
+    "geland-updater-api.tzekang262.workers.dev",
+    "github.com",
+    "release-assets.githubusercontent.com"
+  ]
 }

@@ -10,3 +10,7 @@ runtime/
 *.key
 *.db*
 packages/
+.wrangler/
+cloudflare/node_modules/
+cloudflare/.dev.vars*
+cloudflare/.wrangler/

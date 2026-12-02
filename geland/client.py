@@ -25,6 +25,8 @@ class Client:
         https_url(self.base + path, [urlsplit(self.base).hostname])
         data = raw if raw is not None else canonical(payload) if payload is not None else None
         headers = {"User-Agent": "GElandManager/0.1", "Content-Type": "application/octet-stream" if raw is not None else "application/json"}
+        if raw is not None:
+            headers["X-Content-SHA256"] = hashlib.sha256(raw).hexdigest()
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         # Never forward authenticated requests through redirects.

@@ -1,3 +1,9 @@
+test_download_checks_actual_bytes_instead_of_trusting_claimed_hash (test_ci_publishing.PipelineTests) ... ok
+test_formal_bundle_contains_identical_archival_ipf_and_original_details (test_ci_publishing.PipelineTests) ... ok
+test_internal_signature_binds_exact_method_path_timestamp_nonce_and_body (test_ci_publishing.PipelineTests) ... ok
+test_manager_requires_x64_pe_header (test_ci_publishing.PipelineTests) ... ok
+test_redirect_strips_token_and_rejects_untrusted_destination (test_ci_publishing.PipelineTests) ... ok
+test_workbook_requires_valid_named_sheets_and_rejects_executable_content (test_ci_publishing.PipelineTests) ... ok
 test_bad_crc (test_ge_ipf.NativeTests) ... ok
 test_dictionary_id_coverage_and_well_formed_xml (test_ge_ipf.NativeTests) ... ok
 test_language_and_chat_configuration_cannot_change (test_ge_ipf.NativeTests) ... ok
@@ -11,6 +17,7 @@ test_crash_recovery (test_system.InstallTests) ... ok
 test_download_failure_changes_nothing (test_system.InstallTests) ... ok
 test_game_start_mid_transaction_leaves_recoverable_journal (test_system.InstallTests) ... ok
 test_hash_failure_blocks_install (test_system.InstallTests) ... ok
+test_historical_version_keeps_its_verified_resource_policy (test_system.InstallTests) ... ok
 test_initial_install_backups_and_state (test_system.InstallTests) ... ok
 test_linked_game_directory_rejected (test_system.InstallTests) ... skipped 'Windows symlink privilege not available'
 test_no_ies_exe_or_config_changes (test_system.InstallTests) ... ok
@@ -55,6 +62,6 @@ test_three_player_menu_entries_and_component_defaults (test_ui.UITests) ... ok
 test_unmade_map_is_unselected_and_has_no_target (test_ui.UITests) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 5.383s
+Ran 62 tests in 4.017s
 
 OK (skipped=1)

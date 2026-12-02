@@ -38,3 +38,9 @@
 ## 遊戲還原最小實測步驟（需管理者實際操作）
 
 關閉遊戲，先確保 dictionary.ipf 有安全副本，再暫時移出 ge 目錄，保留 dictionary00000.ipf 原位。啟動遊戲確認英文、中文聊天與玩家 ID 正常，然後關閉遊戲並把漢化覆蓋檔復原。此步驟尚未由本次程式在正式遊戲目錄執行；不要在遊戲執行中移動檔案。
+
+## 0.2.0 Workers／D1 本機與部署驗證
+
+Python 62 項：61 通過、1 因 Windows symlink 權限跳過；Workers 26 項全通過。包含 SQL 真實競爭兌換、catalog CAS、OAuth 模擬交換、GitHub 私有暫存與公開清單隔離、回報防偽／冪等、授權撤銷、避免錯誤撤回其他 release、發布提交後狀態復原，以及歷史資源規則。
+
+正式 D1 migration 已套用；HTTPS health、Python 驗證 Worker Ed25519 清單簽章、未登入發布 401、偽造驗證回報 401 已通過，見 worker-deployment-verification.json。GitHub／OAuth mock 不代表真實作者登入與發布已驗收；後續真實 Actions 驗證結果另存。

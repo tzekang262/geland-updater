@@ -2,7 +2,7 @@
 
 ## 架構
 
-桌面為 Python／Tk／ttk，PyInstaller 輸出 Windows x64 單檔 EXE。API 為獨立 Python HTTP 服務，前方必須使用 HTTPS 反向代理，SQLite 與檔案放持久卷。一般玩家只讀取公開簽章清單與已發布檔案；作者管理走 Bearer API，不需要 GitHub 操作。
+桌面為 Python／Tk／ttk，PyInstaller 輸出 Windows x64 單檔 EXE。正式 API 已移植為 Cloudflare Workers，資料存專用 D1，檔案存 GitHub Releases，完整解壓驗證交給 Actions。舊 Python HTTP／SQLite 服務保留測試參考。一般玩家只讀取公開簽章清單與已發布檔案；作者管理走 Bearer API，不需要 GitHub 操作。
 
 檔案：`geland/core.py` 安裝與信任驗證、`ipf.py` GE 原生編碼資源驗證、`service.py` 權限與資料、`server.py` HTTP／OAuth 路由、`client.py` HTTPS 用戶端、`desktop.py` 桌面介面。
 
@@ -45,3 +45,9 @@ OAuth 透過固定 provider token/userinfo 端點取得 subject。state 與 PKCE
 ## 尚需補足
 
 正式上線前仍需：反向代理的速率與連線限制、持久卷備份及私鑰復原演練、真實 OAuth 與遊戲驗收、加密地圖內容驗證、進階管理表單、原地自動更新與更完整的視覺／DPI／拖放測試。此次未執行外部安全審計或壓力測試。
+
+## Workers 增補
+
+元件版本以 validation_policy_id 參照簽章清單 policies 中不可變的資源規則；規則按 SHA-256 去重，避免每一版重複存整份規則。管理者可更新未來規則，但不能改變既有安裝目標。歷史回退仍依當時規則驗證。
+
+上傳宣告的 SHA-256 只作為未驗證工作索引，必須等 Actions 重算並驗證通過；伺服器不信任作者自稱已驗證。內部回報 HMAC 涵蓋方法、路徑、時間、nonce 與 canonical JSON 雜湊，另檢查 job、commit、asset 與 policy，重送僅冪等處理。

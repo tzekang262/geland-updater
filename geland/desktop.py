@@ -43,7 +43,8 @@ class App(tk.Tk):
         self.option_add("*TCombobox*Listbox.foreground", TEXT)
         self.queue = queue.Queue(); self.busy = False; self.cat = None; self.user = None; self.bundle = None
         self.login_cancel = threading.Event(); self.publish_component_vars = {}
-        self.component_vars = {}; self.override_vars = {}; self.component_boxes = {}; self.version_ids = {}
+        self.account_code = tk.StringVar(value="尚未登入")
+        self.component_vars = {}; self.override_vars = {}; self.component_boxes = {}; self.version_ids = {}; self.publications = []
         config_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "client-config.json"
         self.client = Client(read_json(config_path, {}))
         self.preferences_path = self.client.home / "preferences.json"
@@ -78,7 +79,7 @@ class App(tk.Tk):
         # Tcl callbacks from a destroyed root must not leak into later test roots.
         try:
             for identifier in self.tk.call("after", "info"):
-                self.after_cancel(identifier)
+                self.tk.call("after", "cancel", identifier)
         except tk.TclError:
             pass
         super().destroy()
@@ -168,7 +169,12 @@ class App(tk.Tk):
         self.job("搜尋遊戲安裝目錄…", discover_games, done)
 
     def refresh(self):
-        def done(cat):
+        def work():
+            cat = self.client.catalog()
+            publications = self.client.request("/publications") if self.client.token else []
+            return cat, publications
+        def done(result):
+            cat, self.publications = result
             self.cat = cat
             authors = sorted({r["author"] for r in cat["releases"] if not r["withdrawn"]})
             self.author_box["values"] = ["全部作者"] + authors
@@ -178,7 +184,7 @@ class App(tk.Tk):
                 if not hasattr(self, "author_tab"):
                     self.logged_in(self.user)
                 self.render_release_admin()
-        self.job("下載並驗證版本清單…", self.client.catalog, done)
+        self.job("下載並驗證版本清單…", work, done)
 
     def render_releases(self):
         if not self.cat:
@@ -307,6 +313,9 @@ class App(tk.Tk):
         self.button(row, "連結 Discord", lambda: self.login("discord", True)); self.button(row, "連結 Google", lambda: self.login("google", True)); self.button(row, "登出", self.logout)
         ttk.Button(row, text="取消登入", command=self.login_cancel.set).pack(side="left")
         ttk.Label(self.settings, text="連結帳號需分別完成登入驗證；一般玩家無需登入。", foreground=MUTED).pack(anchor="w", pady=10)
+        account_row = ttk.Frame(self.settings); account_row.pack(fill="x", pady=(0, 8))
+        ttk.Label(account_row, text="帳號代碼").pack(side="left", padx=(0, 8))
+        ttk.Entry(account_row, textvariable=self.account_code, state="readonly", width=38).pack(side="left")
         row = ttk.Frame(self.settings); row.pack(fill="x")
         ttk.Label(row, text="一次性作者授權碼").pack(side="left")
         self.code = ttk.Entry(row, width=36, show="•"); self.code.pack(side="left", padx=8)
@@ -317,7 +326,7 @@ class App(tk.Tk):
         row = ttk.Frame(self.settings); row.pack(fill="x")
         self.button(row, "檢查管理器更新", self.manager_update)
         self.button(row, "開啟資料目錄", lambda: os.startfile(self.client.home))
-        ttk.Label(self.settings, text="本開發版尚未登錄正式遊戲指紋與發布服務。\n若遇原生／加密 IPF，會阻擋安裝，待樣本完成驗證後再支援。", foreground=MUTED, wraplength=730).pack(anchor="w", pady=18)
+        ttk.Label(self.settings, text="漢化需通過檔案與遊戲相容性驗證，才會提供安裝。\n本版只提供文字漢化；中文地圖圖片尚未製作。", foreground=MUTED, wraplength=730).pack(anchor="w", pady=18)
 
     def login(self, provider, link=False):
         require(not link or self.user, "請先登入目前帳號再連結另一身分")
@@ -343,6 +352,7 @@ class App(tk.Tk):
 
     def logged_in(self, user):
         self.user = user
+        self.account_code.set(user["uid"])
         name = "最高管理者" if user["admin"] else user["grant"].get("name", "尚未授權的帳號")
         self.identity.configure(text=name)
         self.status.set("登入成功：" + name)
@@ -355,6 +365,7 @@ class App(tk.Tk):
     def logout(self):
         def done(result):
             self.client.token = ""; self.user = None; self.identity.configure(text="玩家免登入")
+            self.account_code.set("尚未登入")
             if hasattr(self, "author_tab"):
                 self.tabs.forget(self.author_tab); self.author_tab.destroy(); del self.author_tab
         self.job("登出…", lambda: self.client.request("/logout", {}), done)
@@ -509,7 +520,7 @@ class App(tk.Tk):
                 r["details"] = self.client.request("/upload/" + next(iter(updates)) + "/xlsx", raw=details)["sha256"]
             return self.client.request("/publish", r)
         def done(result):
-            self.status.set("已送審" if result["pending"] else "已正式發布：" + result["id"])
+            self.status.set("已送出自動驗證；稍後按重新整理查看結果。" if result.get("pending_validation") else "已送審" if result["pending"] else "已正式發布：" + result["id"])
             self.after(500, self.refresh)
         self.job("上傳、驗證與發布元件…", work, done)
 
@@ -521,6 +532,11 @@ class App(tk.Tk):
             if self.user["admin"] or r["author_id"] == self.user["uid"]:
                 state = "待審核" if r.get("pending") else "已下架" if r["withdrawn"] else "推薦" if r["id"] == self.cat["recommended"] else "已發布"
                 self.history_tree.insert("", "end", iid=r["id"], text=r["id"], values=(r["author"], state, ", ".join(r["components"])))
+        phases = {"validating": "自動驗證中", "awaiting_review": "待管理者審核", "publishing": "正在發布", "failed": "驗證／發布失敗", "withdrawn": "已撤回"}
+        for publication in self.publications:
+            if publication["status"] == "published" or self.history_tree.exists(publication["id"]):
+                continue
+            self.history_tree.insert("", "end", iid=publication["id"], text=publication["id"], values=("自己的版本" if publication["author_id"] == self.user["uid"] else "作者提交", phases.get(publication["status"], publication["status"]), publication.get("error") or "等待處理"))
 
     def act_release(self, action):
         selection = self.history_tree.selection(); require(selection, "請選擇版本")

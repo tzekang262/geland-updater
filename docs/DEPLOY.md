@@ -1,47 +1,48 @@
-# 部署教學
+# Cloudflare Workers／D1 部署
 
-目前尚無已部署 API。正式發布需有可持續執行 Docker、提供持久卷及 HTTPS 的服務；不可用只有靜態 GitHub Pages 的空間承載登入、授權與上傳 API。此專案可部署於自有主機或支援持久磁碟的容器服務，未綁定供應商，也未承諾免費額度。
+## 已部署
 
-## 一次性外部設定
+Worker：geland-updater-api
+API：https://geland-updater-api.tzekang262.workers.dev
+D1：geland-updater，位於 APAC，為本專案獨立資料庫。
 
-1. 已建立獨立 [tzekang262/geland-updater](https://github.com/tzekang262/geland-updater) repo 並推送；管理者完成 GitHub CLI 裝置授權後，由程式建立，首次 Actions 已通過。不要對 geland-market 推送。
-2. 提供已授權的容器主機與正式 HTTPS 網域。伺服器持久卷包含 SQLite、已發布檔案與 signing.key，必須限制檔案存取、加密備份並確保重新部署不會清空。
-3. Discord Developer Portal 建立 OAuth 應用，redirect URI 為 `https://正式API/auth/callback/discord`，scope 為 identify。
-4. Google Cloud OAuth 建立 Web application，redirect URI 為 `https://正式API/auth/callback/google`，scope 為 openid profile，完成適當的同意畫面與測試者／發布設定。
-5. 由管理者在主機的 secret／環境變數介面填入 client secret，勿貼在聊天、公開原始碼或 EXE。最高管理者填 `discord:數字使用者ID` 或 `google:sub`，不填 email。
+已實際套用初始 migration 並驗證 HTTPS health、Ed25519 版本清單、未登入發布 401 與偽造 Actions 回報 401。沒有修改既有市場或廣播服務。沒有升級 Cloudflare 付費方案。
 
-## Docker 啟動
+## 重建環境
 
-複製 `.env.example` 為主機上的 `.env`，填妥上列設定。`.env` 被 Git 忽略。
+需 Node 24、Python 3.10+ 及已授權的 Wrangler，Worker 的所有憑證放 secret，不放 wrangler.jsonc。
 
 ```sh
-docker compose build
-docker compose run --rm api python -m geland.server --init-key
-docker compose up -d
+npm ci --prefix cloudflare
+npx --prefix cloudflare wrangler d1 migrations apply geland-updater --remote --config cloudflare/wrangler.jsonc
+npx --prefix cloudflare wrangler deploy --config cloudflare/wrangler.jsonc
 ```
 
-初始化會在持久卷產生 Ed25519 私鑰，輸出可公開的 base64 公鑰；不可每次部署重新初始化。首次初始化尚未由本次實際部署驗證。
+勿重建現有 D1、勿重新初始化簽章私鑰。public-key.txt 與簽章私鑰目前安全保存在本機 runtime/production，已被 Git 忽略；私鑰更換需要同步更新玩家信任公鑰與發布 EXE。
 
-反向代理只向外公開 HTTPS，轉送至 `127.0.0.1:8080`。上傳最大 512 MiB，代理應設定合理的 body、讀寫逾時、每 IP 請求速率及同時上傳數上限。不得記錄 OAuth callback 查詢、Authorization 或回應 token。不要信任客戶端自行填寫的 X-Forwarded-For 作為限速身分。
+## Secrets 與 repo variables
 
-`GET /health` 只能確認服務存活；再測試 `GET /catalog` 的簽章、重啟後資料保留、檔案下載與真實 OAuth 流程，才視為部署通過。
+Worker 已設定 SIGNING_KEY（Ed25519 PKCS8 base64）與 VALIDATION_SECRET。GitHub Actions 已設定 GELAND_VALIDATION_SECRET；它與 Worker 的驗證 secret 相同，並非 GitHub Token。
 
-## 玩家端固定信任來源
+GitHub 公開 variables：GELAND_API、GELAND_PUBLIC_KEY，供建置時固定玩家信任來源。
 
-在 GitHub repo variables 設定可公開的 `GELAND_API`、`GELAND_PUBLIC_KEY`。或在本機建置前：
+仍需帳號持有人提供：Discord／Google 的 Client ID/Secret、經驗證的最高管理者 provider:subject，以及只限定 geland-updater 的 GitHub App 或 fine-grained 發布授權。參見 ACCOUNT-SETUP.md。未設定的功能維持封鎖；不要用廣泛的 CLI OAuth Token 充當 Worker 憑證。
 
-```powershell
-python scripts/configure_client.py --api https://正式API --public-key 可公開的base64公鑰
-```
+## 安全發布流程
 
-重新建置 EXE，第一次發給玩家前需確認公鑰。日常漢化更新不需要重新編譯 EXE；首次接上新部署、公鑰輪換或管理器程式碼更新才需重建。
+1. 作者登入，伺服器每次操作檢查有效授權與元件範圍。
+2. 已授權檔案以串流送到 GitHub draft Release，SHA-256 在此階段只是待驗證宣告。
+3. Actions 根據可信工作規格驗證實際檔案，回報綁定 repo、commit、asset、hash、大小及規則。
+4. 需要審核的作者等待管理者核准；其他作業仍要等全部檔案驗證。
+5. 發布工作重新驗證原始檔、組裝正式三檔 ZIP，建立正式 Release。
+6. Worker 再核對 GitHub 的 asset digest 與授權，才更新已簽章的玩家清單。
 
-## 登錄真實遊戲版本
+目前每個上傳檔最多 90 MiB，以符合免費 Workers 的單次請求上限；大型檔案未實作分塊。文字 IPF 約 23 MB，可進入目前流程。
 
-參考 `docs/samples/game-build-candidate.json`。目前是候選設定，`restore_approved=false`。先完成「保留 dictionary00000、移出 dictionary.ipf」的真實遊戲載入／英文／聊天／ID 測試，再經管理者審閱，將核准的 build 登錄至管理介面 `game_builds`。
+## 維護
 
-每個元件的 `originals` 必須是已確認的原廠來源 SHA-256，不可用目前已漢化的目標檔冒充原廠。既有 build 指紋不可修改；更新官方補丁後建立新的 build 並確認所有指紋仍能唯一識別。
+每小時清除已失效的登入流程、工作階段與限速計數。發布與授權稽核保留。過期 draft 檔案的集中清理仍待管理介面補齊。
 
-## 正式發布前
+正式遊戲版本登錄請使用 docs/samples/game-build-candidate.json 為起點，但 restore_approved 必須在實機確認後才改為 true。不要以待驗收設定宣稱已支援正式安裝。
 
-遵循 TESTS.md 尚未完成的驗收項目。Windows EXE 尚未 Authenticode 簽章；目前只建立 SHA-256 與發布清單簽章。若取得程式碼簽章憑證，應以 CI secret／外部簽章服務處理，勿把憑證私鑰入庫。
+舊 Docker/Python API 仍可作為本機參考，不是正式 Cloudflare 部署方式。

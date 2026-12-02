@@ -13,7 +13,12 @@ class UITests(Fixture):
         self.environment = patch.dict(os.environ, {'GELAND_CLIENT_HOME': str(Path(self.tmp.name) / 'client')})
         self.environment.start(); self.addCleanup(self.environment.stop)
         from geland.desktop import App
-        self.app = App(); self.app.enable_file_drop = lambda: None
+        from geland.client import Client
+        # A configured production endpoint must never turn layout tests into
+        # background network jobs or access the live database.
+        with patch('geland.desktop.Client',side_effect=lambda config: Client({})):
+            self.app = App()
+        self.app.enable_file_drop = lambda: None
         self.addCleanup(self.app.destroy)
         self.app.cat = self.cat
         self.app.render_releases()

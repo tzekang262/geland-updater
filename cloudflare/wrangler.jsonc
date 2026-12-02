@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "geland-updater-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": true,
+  "observability": {
+    "enabled": false
+  },
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  },
+  "vars": {
+    "GITHUB_REPO": "tzekang262/geland-updater",
+    "GITHUB_BRANCH": "main",
+    "ADMIN_SUBJECTS": "",
+    "PUBLIC_URL": "https://geland-updater-api.tzekang262.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "geland-updater",
+      "database_id": "9dd3167c-5cb6-4ee9-a6f9-75eaf20daae4",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "account_id": "a2c5c3ffdbc579b501dc8140cf1f1070"
+}

@@ -1,0 +1,34 @@
+✔ staged upload stays out of player catalog until verified publication (63.9777ms)
+✔ wrong callback hash or a forged nonce never validates a job (17.328ms)
+✔ callback replay is idempotent and produces one audit entry (5.8199ms)
+✔ failed IPF validation keeps publication out of catalog (5.1348ms)
+✔ author review is mandatory and another author cannot approve or steal uploads (7.2151ms)
+✔ grant revocation while Actions validates blocks publishing (6.4994ms)
+✔ unmade map is blocked even for administrator before any draft is created (1.9314ms)
+✔ large upload, missing hash and wrong content length are rejected (1.6109ms)
+✔ GitHub file digest mismatch retracts public release and never updates catalog (4.8701ms)
+✔ publication callback replay does not duplicate versions (6.1852ms)
+✔ catalog commit can recover a lost final publication state without duplicating audit (4.8732ms)
+✔ a mismatched release ID cannot retract another existing release (3.7385ms)
+✔ grant revocation during publication retracts only that owned release (5.3853ms)
+✔ manager EXE uses the same verified workflow and produces a signed update entry (3.7962ms)
+✔ withdrawal cascades through inherited components and clears recommendation (3.8329ms)
+✔ public catalog has a verifiable Ed25519 signature and no credentials (69.1058ms)
+✔ unauthorized HTTP upload is rejected before reading the body (2.5655ms)
+✔ session tokens and invitation codes are hashed at rest (2.5645ms)
+✔ D1 redemption grants exactly one competing account (1.7911ms)
+✔ expired invitation and expired or revoked grant are rejected (2.7954ms)
+✔ catalog CAS preserves two concurrent administrative changes (1.9559ms)
+✔ fixed component target cannot be changed through an availability update (1.4026ms)
+✔ internal HMAC rejects tampering, expired time and wrong secret (3.4009ms)
+✔ OAuth Discord and Google exchange are provider-specific and state is single use (3.9308ms)
+✔ linking independently authenticated Google preserves UID and cannot merge another account (2.7015ms)
+✔ rate counter caps a bucket without overwriting catalog data (1.9014ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 210.033
