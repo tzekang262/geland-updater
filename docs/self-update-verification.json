@@ -29,5 +29,11 @@
   },
   "sha256": "d0682ce451368751600f0eb824c0819352c5bf32890a9edb32af57954a5083a0",
   "production_signed_update_published": false,
-  "note": "Windows integration used isolated throwaway signing key and EXEs. First fixture failed catalog validation; corrected fixture completed success and rollback. No game files modified."
+  "note": "Windows integration used isolated throwaway signing key and EXEs. First fixture failed catalog validation; corrected fixture completed success and rollback. No game files modified.",
+  "reproducible_harness_rerun_passed": true,
+  "github_actions": {
+    "run": 46895446186,
+    "conclusion": "success",
+    "url": "https://github.com/tzekang262/geland-updater/actions/runs/46895446186"
+  }
 }
