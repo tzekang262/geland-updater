@@ -130,3 +130,6 @@ GitHub App已完成真實建立與安裝；第一次其實選All repositories，
 真實App上傳最初在建立job前500；已修正GitHub fetch adapter不把原生fetch綁定到client物件，拆開token取得與repository_request，加入只含固定stage/type/status的診斷（不含原始exception message、JWT或私鑰）。部署92f7111c-986e-4730-862c-798e91ebde5d後真實上傳成功。驗收qa-publish-1796229235：upload757ec04a-2180-4293-a8af-f3b8a653fa57、publication1adf500d-c37e-4df0-9c08-0b19d6d057f0，Actions驗證run46926691590成功，狀態validating→publishing→published；完成後真實/release withdraw，cat該版withdrawn=true、推薦20261202GEland1不變、GitHub release以ID查驗draft=true且只有dictionary.ipf。見live-owner-publication-verification.json。publications.status仍published代表workflow交付完成；實際撤回生命週期由cat.release.withdrawn控制，並非撤回失敗。QA release by-tag API404，直接按ID可查私有draft。
 已修正手動漢化辨識排除withdrawn且同hash的QA版本，避免影響辨識正式版；新增core測試。加強原廠保護：不允許IES/font/shared/xml帶數字IPF、dictionary00000或日期備存作為任何新元件安裝目標（admin_approved也不例外），前後端均有測試。
 目前Python96項：95過、1skip；Workers37項（前版36全過，新增保護測試也已過）；0.3.2正式待最新源碼雲端編譯後發布/pin，不可使用舊83c5677 artifact冒充這次core安全修正。Native新助手/ready握手與失敗保留舊視窗已經獨立Windows EXE成功與故障還原測試通過，code除新core辨識/目標拒絕外未再變更。GitHub/Google/Discord/玩家真實安裝/還原/owner日常發布都已接通；第二名獨立真人作者、人工多DPI/拖放與高併發壓力仍沒有完整人工驗收，不能宣稱全數遊戲/所有實機條件都測過。
+
+
+0.3.2最後候選：新增withdrawn同hash版本辨識修正及原廠編號檔保護後，Python96（95過/1skip）、Workers37全通過。真實QA已確認GitHub release為draft，cat.withdrawn=true，workflow delivery status=published仍屬正常。後續發布0.3.2必須使用這次最新commit的CI artifact；不要沿用83c5677的舊3.2 artifact。
