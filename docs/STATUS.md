@@ -1,0 +1,40 @@
+# 最新狀態（2026-12-03）
+
+本文件是目前狀態依據，優先於歷史交接與早期測試紀錄。
+
+## 已交付
+
+- 管理器0.3.2：[下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.3.2/GElandManager.exe)。SHA-256：`9ea232ba6b3630423bf35d748112e5ca59670561bf5a971922a25a2e1b07bcbe`。
+- 推薦漢化20261202GEland1：僅dictionary.ipf，SHA-256 `669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc`，22,949,375 bytes。
+- API https://geland-updater-api.tzekang262.workers.dev；專用Workers／D1及限定單一repo的GitHub App。Discord、Google均已真實登入並綁定同一最高管理者。
+- 相容遊戲SEA-284270-20261202：EXE、更新revision、dictionary00000指紋固定；中英文介面、中文聊天、玩家ID均經使用者確認。原廠還原保留dictionary00000，恢復今天漢化。
+- 日常發布只選本次更新的IPF、填備註、發布；進階管理收起；工具、作者、元件及本體有表單。
+- Windows使用者DPAPI記住登入，30天由使用者明確選擇，啟動重查權限，登出撤銷。
+- 本體更新已驗公開來源0.3.1→0.3.2；保留已退出parent handle情況也通過。0.3.2以新簽章版本作助手，ready後才關閉；失敗留舊視窗或還原。
+
+## 驗證證據
+
+| 範圍 | 證據 |
+|---|---|
+| Windows雲端96 Python＋37 Workers全過、EXE編譯 | [CI 46928481045](https://github.com/tzekang262/geland-updater/actions/runs/46928481045) |
+| 真實遊戲目錄檔案驗收＋中英文/聊天/ID確認 | game-directory-file-acceptance.json |
+| 真正正式清單下載、原文還原、重新安裝 | public-game-installation-verification.json |
+| Windows原生更新成功/故障還原 | self-update-verification.json、scripts/check_self_update_windows.py |
+| 真正公開0.3.2下載、替換、啟動、備份 | public-self-update-0.3.2-verification.json |
+| 使用者實際舊版更新失敗與原位置修復 | user-update-repair-verification.json |
+| 真實owner DPAPI跨程序恢復與30天期限 | remembered-login-verification.json |
+| 真實owner App上傳/Actions發布/撤回 | live-owner-publication-verification.json |
+| 已明確允許的正式站短期非admin權限fixture | live-author-permission-verification.json |
+| 已明確允許的正式工具新增/排序/上下架/清理 | live-tool-management-verification.json |
+
+非管理者正式站測試使用10分鐘、無管理權限的測試session，由真實owner建立授權碼/核准；不是第二位真人OAuth。重複/過期碼、過期/撤銷上傳、跨作者管理、私自審核均被攔截；審核後發布及作者修改/撤回成功。測試sessions/grants/codes已清除，QA版本已撤回，推薦不變，沒有新增OAuth身分或管理者。
+
+## 仍須如實區分
+
+- 中文地圖尚未製作，屬使用者確認的後續素材範圍；本版維持停用。
+- 尚未對所有螢幕/DPI作人工驗收；原生排版尺寸已自動測試。電腦操作工具曾因sandbox helper故障不可用，沒有繞過。
+- 沒有第二位獨立真人作者的OAuth人工測試；角色/權限/審核已透過隔離與獲允許的正式站fixture驗證。
+- 沒有大規模壓力測試，也不把成功的小量流程宣稱為所有條件皆驗證。
+- 商用遊戲更新後若指紋變更，會阻止安裝；新相容版本需重新實測登錄。
+
+私鑰、登入token與本機operator輸入均不在Git或EXE。runtime/production含敏感設定，不要輸出或提交。

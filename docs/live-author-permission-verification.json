@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "owner_explicitly_authorized_production_fixtures": true,
+  "real_owner_oauth_verified": true,
+  "non_admin_sessions": "10-minute deployment-created test fixtures; no OAuth identity or administrator created",
+  "id": "qa-author-80771d8199ad",
+  "checks": {
+    "ungranted_upload_blocked": true,
+    "one_time_invite_real_http": true,
+    "another_author_release_cannot_be_modified": true,
+    "author_cannot_manage_admin_settings": true,
+    "other_author_upload_cannot_be_reused": true,
+    "author_cannot_approve_own_release": true,
+    "owner_approval_passed": true,
+    "reviewed_author_publish_edit_withdraw_passed": true,
+    "expired_author_upload_blocked": true,
+    "revoked_author_upload_blocked": true,
+    "expired_invitation_rejected": true
+  },
+  "upload_id": "ffc916f1-7e72-4c8c-9e03-5ea0e6475cc3",
+  "publication_id": "1d75692a-6dc4-4409-b0a9-510e0046b73c",
+  "recommendation_preserved": true,
+  "success": true,
+  "temporary_sessions_and_grants_removed": true,
+  "oauth_identities_created": 0,
+  "administrator_accounts_created": 0
+}

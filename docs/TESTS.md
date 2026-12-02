@@ -52,3 +52,7 @@ Python 62 項：61 通過、1 因 Windows symlink 權限跳過；Workers 26 項�
 已以兩個兩分鐘內失效、無管理權限的拋棄式工作階段，透過真實 HTTPS 同時兌換一個碼，結果一個 200、一個 400，只建立一份 grant；測試 sessions/grants/invite 已清除，未建立 OAuth 身分或管理者，見 d1-redemption-integration.json。
 
 雲端 Windows CI run 46869566241 已通過，含 62 項 Python 與 26 項 Workers 測試，並完成 EXE 編譯。發布者真實登入、GitHub App 自動上傳／整體發布與正式遊戲實測仍待外部帳號設定後驗收。
+
+
+## 0.3.2最新結果（2026-12-03，優先於早期未完成清單）
+詳見STATUS.md：Windows CI96 Python＋37 Workers全部通過；玩家正式清單下載安裝/原文還原、真實兩平台owner綁定、DPAPI30天、App上傳/發布/撤回、獲允許的短期非admin權限與工具上下架fixture、公開來源0.3.1→0.3.2更新/重啟與備份均通過。QA已撤回、fixture資料已清除。真人中英文/聊天/ID已確認；第二真人OAuth及所有DPI人工/大規模壓力未做，不能把fixture混成真人。

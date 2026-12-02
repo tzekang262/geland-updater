@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-03",
+  "version": "0.3.2",
+  "github_ci_run": 46928481045,
+  "ci_python_passed": 96,
+  "ci_workers_passed": 37,
+  "manager_sha256": "9ea232ba6b3630423bf35d748112e5ca59670561bf5a971922a25a2e1b07bcbe",
+  "catalog_sequence": 15,
+  "active_translation_releases": [
+    "20261202GEland1"
+  ],
+  "active_tools": [
+    "market"
+  ],
+  "discord_google_enabled": true,
+  "publisher_app_configured": true,
+  "game_build": "SEA-284270-20261202",
+  "installed_component": "20261202GEland1-text",
+  "installed_sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+  "original_backup_sha256": "9ebcc1dc7e7184694e51cca1ecc9b03d70592e5eb3583bf492bb358f342ca6ba",
+  "temporary_author_fixture_counts": {
+    "sessions": 0,
+    "grants": 0,
+    "invites": 0
+  },
+  "live_owner_publication": true,
+  "live_non_admin_permissions": true,
+  "live_tool_cleanup": true,
+  "public_update_restart": true,
+  "real_remembered_login": {
+    "date": "2026-12-03",
+    "real_owner_role_revalidated": true,
+    "dpapi_restored_across_processes": true,
+    "token_not_plaintext_on_disk": true,
+    "server_session_has_more_than_29_days_remaining": true,
+    "raw_token_logged": false
+  },
+  "manual_limitations": [
+    "All DPI/monitor combinations not manually reviewed",
+    "No second real human OAuth account; permission fixtures explicitly authorized",
+    "No large-scale load test",
+    "Chinese map artwork not provided"
+  ]
+}

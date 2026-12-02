@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-03",
+  "owner_explicitly_authorized_production_tool_fixture": true,
+  "real_owner_oauth": true,
+  "checks": {
+    "create_disabled_tool": true,
+    "edit_order_and_activate": true,
+    "deactivate": true
+  },
+  "temporary_tool_removed": true,
+  "market_entry_preserved": true
+}
