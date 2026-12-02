@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-03",
+  "id": "qa-publish-1796229235",
+  "real_owner_oauth_session": true,
+  "session_storage": "Windows per-user DPAPI",
+  "recommended_before": "20261202GEland1",
+  "single_ipf_only": true,
+  "upload_id": "757ec04a-2180-4293-a8af-f3b8a653fa57",
+  "publication_id": "1adf500d-c37e-4df0-9c08-0b19d6d057f0",
+  "actual_actions_publish_passed": true,
+  "qa_withdrawal_passed": true,
+  "recommendation_preserved": true,
+  "success": true,
+  "github_qa_release_hidden": true,
+  "validation_run": 46926691590,
+  "github_qa_release_id": 466601199,
+  "qa_catalog_withdrawn": true
+}

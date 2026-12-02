@@ -83,3 +83,18 @@ test('formal single IPF release no longer requires an XLSX attachment',async t=>
  const {validatePublication}=await import('../src/catalog.js');
  assert.doesNotThrow(()=>validatePublication(cat,{id:'20261202GEland1',updates:{text:'a'.repeat(64)},game_builds:[cat.game_builds[0].id],compatibility:'group1',notes:'單檔發布'},f.admin));
 });
+
+test('GitHub fetch adapter does not bind a native fetch receiver to the client object',async()=>{
+ const {GitHub}=await import('../src/github.js');
+ let called=false;
+ const gh=new GitHub({GITHUB_REPO:'tzekang262/geland-updater',GITHUB_TOKEN:'test-only',FETCH:async function(url,options){assert.equal(this,undefined);called=true;return Response.json({sha:'a'.repeat(40)});}});
+ assert.equal(await gh.head(),'a'.repeat(40));assert(called);
+});
+
+test('admin approval cannot authorize numbered language files or the original dictionary as installation targets',async t=>{
+ const f=await fixture(t);const {checkCatalog}=await import('../src/catalog.js');
+ for(const name of ['ies00000.ipf','font00001.ipf','shared001.ipf','xml000.ipf','dictionary00000.ipf','dictionary_20261202GEland1.ipf']){
+  const cat=await f.store.catalog();cat.components.text={...cat.components.text,target:'ge/'+name,admin_approved:true};
+  assert.throws(()=>checkCatalog(cat),/禁止覆寫原廠語系/);
+ }
+});

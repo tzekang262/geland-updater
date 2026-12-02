@@ -147,7 +147,7 @@ def validate_catalog(catalog):
         require(SAFE_ID.fullmatch(cid), "元件 ID 無效")
         p = safe_member(c["target"])
         require(len(p.parts) == 2 and p.parts[0] == "ge" and p.suffix.lower() == ".ipf", "僅允許 ge 目錄下的 IPF")
-        require(p.name.casefold() not in {"ies.ipf", "font.ipf", "shared.ipf", "xml.ipf"}, "禁止變更語系或原廠資料元件")
+        require(not re.fullmatch(r"(?:(?:ies|font|shared|xml)\d*|dictionary(?:\d+|_\d{8}geland\d+))\.ipf",p.name.casefold()), "禁止變更語系、原廠字典或日期備存元件")
         require(p.name.casefold() in {"dictionary.ipf", "ui00041.ipf"} or c.get("admin_approved") is True, "新增元件需要管理者核准")
         require(c["target"].casefold() not in targets, "元件目標路徑重複")
         targets.add(c["target"].casefold())
@@ -353,7 +353,7 @@ class Installer:
             if not target.is_file():
                 continue
             digest = file_hash(target)
-            known = [v for v in self.catalog["versions"] if v["component"] == cid and self.build in v["game_builds"] and v["sha256"] == digest]
+            known = [v for v in self.catalog["versions"] if not v.get("withdrawn") and v["component"] == cid and self.build in v["game_builds"] and v["sha256"] == digest]
             if len(known) == 1:
                 state["components"][cid] = known[0]["id"]
                 state["hashes"][cid] = digest

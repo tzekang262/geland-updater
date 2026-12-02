@@ -2,7 +2,7 @@ import {ApiError,requireThat,b64url,utf8,now} from './security.js';
 const installationTokens=new Map();
 
 export class GitHub {
-  constructor(env) {this.env=env;this.fetch=env.FETCH||fetch;this.repo=env.GITHUB_REPO;requireThat(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(this.repo),'GitHub 儲存庫設定無效',503);}
+  constructor(env) {this.env=env;this.fetch=(...args)=>(this.env.FETCH||globalThis.fetch)(...args);this.repo=env.GITHUB_REPO;requireThat(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(this.repo),'GitHub 儲存庫設定無效',503);}
   configured() {return Boolean(this.env.GITHUB_TOKEN || this.env.GITHUB_APP_ID && this.env.GITHUB_INSTALLATION_ID && this.env.GITHUB_APP_PRIVATE_KEY);}
   async token() {
     requireThat(this.configured(),'尚未設定限定此儲存庫的 GitHub 發布授權',503);
@@ -10,16 +10,24 @@ export class GitHub {
     const cacheId=this.repo+':'+this.env.GITHUB_APP_ID+':'+this.env.GITHUB_INSTALLATION_ID;
     const cached=installationTokens.get(cacheId);if(cached && cached.expires>now())return cached.token;
     const header=b64url(utf8.encode(JSON.stringify({alg:'RS256',typ:'JWT'}))), payload=b64url(utf8.encode(JSON.stringify({iat:now()-60,exp:now()+540,iss:this.env.GITHUB_APP_ID})));
-    const raw=this.env.GITHUB_APP_PRIVATE_KEY.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
-    const key=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
-    const jwt=header+'.'+payload+'.'+b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,utf8.encode(header+'.'+payload)));
-    const r=await this.fetch(`https://api.github.com/app/installations/${this.env.GITHUB_INSTALLATION_ID}/access_tokens`,{method:'POST',headers:this.headers(jwt),body:JSON.stringify({repositories:[this.repo.split('/')[1]],permissions:{contents:'write',actions:'write'}}),redirect:'error'});
+    this.stage='key_decode';const raw=this.env.GITHUB_APP_PRIVATE_KEY.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
+    this.stage='key_import';const key=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+    this.stage='jwt_sign';const jwt=header+'.'+payload+'.'+b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,utf8.encode(header+'.'+payload)));
+    this.stage='installation_token';const r=await this.fetch(`https://api.github.com/app/installations/${this.env.GITHUB_INSTALLATION_ID}/access_tokens`,{method:'POST',headers:this.headers(jwt),body:JSON.stringify({repositories:[this.repo.split('/')[1]],permissions:{contents:'write',actions:'write'}}),redirect:'error'});
     requireThat(r.ok,'GitHub App 發布授權失敗',502);const result=await r.json();installationTokens.set(cacheId,{token:result.token,expires:now()+3300});return result.token;
   }
   headers(token) {return {'Authorization':'Bearer '+token,'User-Agent':'GEland-Updater','Accept':'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};}
   async api(path,method='GET',body) {
-    const r=await this.fetch('https://api.github.com/repos/'+this.repo+path,{method,headers:this.headers(await this.token()),...(body!==undefined?{body:JSON.stringify(body)}:{}),redirect:'error'});
-    if(!r.ok){const error=new ApiError('GitHub 發布服務回應失敗（'+r.status+'）',502);error.upstreamStatus=r.status;throw error;}return r.status===204?null:r.json();
+    try {
+      this.stage='token';const token=await this.token();this.stage='repository_request';
+      const r=await this.fetch('https://api.github.com/repos/'+this.repo+path,{method,headers:this.headers(token),...(body!==undefined?{body:JSON.stringify(body)}:{}),redirect:'error'});
+      if(!r.ok){const error=new ApiError('GitHub 發布服務回應失敗（'+r.status+'）',502);error.upstreamStatus=r.status;throw error;}return r.status===204?null:r.json();
+    } catch(error) {
+      const type=['TypeError','DataError','OperationError','NotSupportedError','InvalidCharacterError','Error'].includes(error.name)?error.name:'other';
+      try {await this.env.DB.prepare('INSERT INTO audit(time,uid,action,detail) VALUES(?,?,?,?)').bind(now(),'system','github.connection_failure',JSON.stringify({stage:this.stage,type,upstream_status:error.upstreamStatus||null})).run();}catch{}
+      if(error instanceof ApiError)throw error;
+      throw new ApiError('GitHub 連線驗證失敗，請稍後重試',502);
+    }
   }
   async removeStaging(releaseId,jobId) {
     let release;

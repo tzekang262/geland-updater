@@ -10,7 +10,7 @@ export function checkCatalog(cat) {
     requireThat(ID.test(cid) && validText(c.name,100),'元件名稱或 ID 無效');safePath(c.target);
     const parts=c.target.split('/');
     requireThat(parts.length===2 && parts[0]==='ge' && /^[A-Za-z0-9_-]+\.ipf$/.test(parts[1]),'元件目標路徑未授權');
-    requireThat(!['ies.ipf','font.ipf','shared.ipf','xml.ipf'].includes(parts[1].toLowerCase()),'禁止覆寫原廠語系元件');
+    requireThat(!/^(?:(?:ies|font|shared|xml)\d*|dictionary(?:\d+|_\d{8}GEland\d+))\.ipf$/i.test(parts[1]),'禁止覆寫原廠語系、原文字典或日期備存元件');
     requireThat(['dictionary.ipf','ui00041.ipf'].includes(parts[1]) || c.admin_approved===true,'新增元件需要管理者核准');
     requireThat(!targets.has(c.target.toLowerCase()),'元件目標路徑重複');targets.add(c.target.toLowerCase());
     requireThat(typeof(c.publish_enabled??true)==='boolean','元件發布狀態無效');

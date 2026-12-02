@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-03",
+  "real_owner_role_revalidated": true,
+  "dpapi_restored_across_processes": true,
+  "token_not_plaintext_on_disk": true,
+  "server_session_has_more_than_29_days_remaining": true,
+  "raw_token_logged": false
+}
