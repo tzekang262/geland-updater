@@ -1,5 +1,6 @@
 /** Retain 50 release records per immutable publisher; retain shared component assets. */
 export function retainReleases(cat, limit=50) {
+  cat.recommended=null; // Kept null only for older client schema compatibility.
   const authors=new Map();
   for(const release of cat.releases) {
     const key=release.author_id||release.author;
@@ -8,7 +9,7 @@ export function retainReleases(cat, limit=50) {
   }
   const removed=new Set();
   for(const releases of authors.values()) {
-    releases.sort((a,b)=>(b.id===cat.recommended)-(a.id===cat.recommended)||(b.published_at||0)-(a.published_at||0)||b.id.localeCompare(a.id));
+    releases.sort((a,b)=>(b.published_at||0)-(a.published_at||0)||b.id.localeCompare(a.id));
     for(const release of releases.slice(limit))removed.add(release.id);
   }
   if(!removed.size)return;

@@ -151,6 +151,14 @@ class App(tk.Tk):
         # Let native dropdowns/text boxes keep their own wheel behavior.
         if isinstance(event.widget, (ttk.Combobox, tk.Text, ttk.Treeview)):
             return
+        if hasattr(self,"history_canvas") and self.history_canvas.winfo_exists():
+            widget=event.widget
+            while widget is not None:
+                if widget in (self.history_list,self.history_canvas):
+                    if self.history_list.winfo_reqheight()>self.history_canvas.winfo_height():
+                        self.history_canvas.yview_scroll(-1 if event.delta>0 else 1,"units");return "break"
+                    break
+                widget=getattr(widget,"master",None)
         for page, canvas, content in self.scroll_pages:
             widget = event.widget
             while widget is not None:
@@ -231,7 +239,7 @@ class App(tk.Tk):
         self.after(100, self.drain)
 
     def button(self, parent, text, command, **kw):
-        b = ttk.Button(parent, text=text, command=self.guard(command)); b.pack(side="left", padx=(0, 6), **kw)
+        b = ttk.Button(parent, text=text, command=self.guard(command)); b.pack(side="left", padx=(0, 10), pady=kw.pop("pady", 3), **kw)
         return b
 
     def guard(self, fn):
@@ -267,7 +275,7 @@ class App(tk.Tk):
         ttk.Entry(path, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.button(path, "選擇目錄", self.choose_path); self.button(path, "自動偵測", self.discover)
         ttk.Label(controls, text="發布作者", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
-        ttk.Label(controls, text="整體版本 · 預設 GEland 推薦", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
+        ttk.Label(controls, text="整體版本 · 依發布時間排序", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
         self.author_box = ttk.Combobox(controls, textvariable=self.author_var, state="readonly", width=16)
         self.author_box.grid(row=3, column=0, sticky="ew", padx=(0, 14))
         self.author_box.bind("<<ComboboxSelected>>", lambda e: self.render_releases())
@@ -329,8 +337,9 @@ class App(tk.Tk):
             self.render_update_notice()
             authors = sorted({r["author"] for r in cat["releases"] if not r["withdrawn"]})
             self.author_box["values"] = ["全部作者"] + authors
+            if self.author_var.get() not in ["全部作者"] + authors:self.author_var.set("全部作者")
             self.render_releases(); self.render_tools()
-            self.status.set("可信版本清單已更新；" + ("推薦版本：" + cat["recommended"] if cat["recommended"] else "尚無推薦版本"))
+            self.status.set("可信版本清單已更新 · 版本依發布時間由新到舊排列")
             if user:
                 self.logged_in(user); self.render_release_admin()
             elif self.user and not self.client.token:
@@ -344,7 +353,7 @@ class App(tk.Tk):
         self.release_box["values"] = [r["id"] for r in releases]
         ids = [r["id"] for r in releases]
         if self.release_var.get() not in ids:
-            self.release_var.set(self.cat["recommended"] if self.cat["recommended"] in ids else ids[0] if ids else "")
+            self.release_var.set(ids[0] if ids else "")
         for child in self.release_cards.winfo_children(): child.destroy()
         from datetime import datetime
         for release in releases:
@@ -354,8 +363,6 @@ class App(tk.Tk):
             def choose(rid=release["id"]):
                 self.release_var.set(rid); self.render_components()
             ttk.Radiobutton(top, style="Panel.TRadiobutton", text=release["id"], variable=self.release_var, value=release["id"], command=choose).pack(side="left")
-            if release["id"] == self.cat.get("recommended"):
-                ttk.Label(top, text="GEland 推薦", style="Panel.TLabel", foreground=GOLD).pack(side="right")
             date = datetime.fromtimestamp(release.get("published_at", 0)).strftime("%Y/%m/%d")
             components = "、".join(self.cat["components"].get(cid, {}).get("name", cid) for cid in release["components"])
             ttk.Label(card, text=f"作者：{release['author']}  ·  {date}  ·  {components}", style="Panel.TLabel", foreground=MUTED).pack(anchor="w", pady=(5, 3))
@@ -498,6 +505,7 @@ class App(tk.Tk):
         self.nickname_var = tk.StringVar()
         ttk.Entry(profile, textvariable=self.nickname_var, width=24).pack(side="left", padx=(0, 8))
         self.button(profile, "儲存暱稱", self.save_nickname)
+        ttk.Label(self.settings, text="變更暱稱後，你已發布與之後發布的版本都會顯示此名稱；帳號與權限維持不變。", foreground=MUTED, wraplength=700, font=("Microsoft JhengHei UI", 10)).pack(anchor="w", pady=(0, 12))
         fields = ttk.Frame(self.settings); fields.pack(fill="x")
         fields.columnconfigure(0, weight=1); fields.columnconfigure(1, weight=1)
         for col, title in enumerate(("帳號代碼", "一次性作者授權碼")):
@@ -655,7 +663,7 @@ class App(tk.Tk):
 
     def build_author(self):
         toolbar = ttk.Frame(self.author_tab); toolbar.pack(fill="x", pady=(0, 8))
-        ttk.Label(toolbar, text="選擇發布檔案 → 填寫備註 → 發布", foreground=GOLD).pack(side="left")
+        ttk.Label(toolbar, text="選擇發布檔案 → 填寫備註 → 發布", foreground=GOLD).pack(side="left", padx=(0, 18))
         self.button(toolbar, "其他管理 ▾", self.toggle_author_management)
         inner = ttk.Notebook(self.author_tab); inner.pack(fill="both", expand=True); self.author_inner = inner
         publish = self.add_scroll_page("發布版本",inner); publish_tab=inner.tabs()[0]
@@ -668,14 +676,13 @@ class App(tk.Tk):
         self.pub_vars = {k: tk.StringVar() for k in ("id", "base", "game_builds", "compatibility")}
         row = ttk.Frame(publish); row.pack(fill="x", pady=10)
         ttk.Label(row, text="發布版本", foreground=GOLD).pack(side="left", padx=(0, 10))
-        ttk.Entry(row, textvariable=self.pub_vars['id'], width=28).pack(side="left")
+        ttk.Entry(row, textvariable=self.pub_vars['id'], width=25).pack(side="left", padx=(0, 12), pady=4)
         self.button(row, "進階設定 ▾", self.toggle_publish_advanced)
         self.pub_auto_label = ttk.Label(publish, foreground=MUTED, wraplength=700); self.pub_auto_label.pack(anchor="w", pady=(0, 8))
         self.pub_advanced = ttk.Frame(publish)
         for i,(key,label) in enumerate((("base","沿用版本"),("game_builds","適用遊戲版本"),("compatibility","相容群組"))):
-            ttk.Label(self.pub_advanced,text=label).grid(row=i,column=0,sticky="w",padx=(0,10),pady=3)
-            ttk.Entry(self.pub_advanced,textvariable=self.pub_vars[key]).grid(row=i,column=1,sticky="ew",pady=3)
-        self.pub_advanced.columnconfigure(1,weight=1)
+            ttk.Label(self.pub_advanced,text=label,foreground=MUTED).grid(row=i,column=0,sticky="w",padx=(0,14),pady=7)
+            ttk.Entry(self.pub_advanced,textvariable=self.pub_vars[key],width=36).grid(row=i,column=1,sticky="w",pady=7)
         self.pub_notes_heading=ttk.Label(publish,text="發布備註",foreground=GOLD);self.pub_notes_heading.pack(anchor="w")
         self.pub_notes=tk.Text(publish,height=4,bg=SURFACE,fg=TEXT,insertbackground=TEXT,relief="flat",wrap="word");self.pub_notes.pack(fill="x",pady=5)
         self.preview=tk.Text(publish,height=5,bg=BG,fg=MUTED,relief="flat",wrap="word");self.preview.pack(fill="x",pady=5)
@@ -683,20 +690,36 @@ class App(tk.Tk):
         self.button(row,"預覽",self.preview_publish);self.button(row,"發布版本",self.publish).configure(style="Primary.TButton")
         self.publish_ready=None;self.extra_details=None
         self.apply_publication_defaults()
-        self.history_tree = ttk.Treeview(history, columns=("author", "state", "components"), show="tree headings", height=10)
-        self.history_tree.heading("#0", text="版本"); self.history_tree.column("#0", width=210)
-        for key, title in (("author", "作者"), ("state", "狀態"), ("components", "元件")):
-            self.history_tree.heading(key, text=title); self.history_tree.column(key, width=150)
-        self.history_tree.pack(fill="both", expand=True)
-        row = ttk.Frame(history); row.pack(fill="x", pady=8)
-        self.button(row, "重新整理", self.refresh)
-        self.button(row, "撤回所選版本", lambda: self.act_release("withdraw"))
-        self.button(row, "修改所選備註", lambda: self.act_release("notes"))
+        header = ttk.Frame(history); header.pack(fill="x", pady=(0, 12))
+        ttk.Label(header, text="我的發布版本", style="Section.TLabel").pack(side="left", padx=(0, 16))
+        self.button(header, "重新整理", self.refresh).pack_configure(side="right", padx=0)
+        self.history_var = tk.StringVar()
+        list_area=ttk.Frame(history);list_area.pack(fill="x",pady=(0,14))
+        self.history_canvas=tk.Canvas(list_area,height=220,bg=BG,highlightthickness=0)
+        self.history_canvas.pack(side="left",fill="x",expand=True)
+        list_bar=ttk.Scrollbar(list_area,orient="vertical",command=self.history_canvas.yview)
+        self.history_canvas.configure(yscrollcommand=list_bar.set)
+        self.history_list=ttk.Frame(self.history_canvas)
+        list_window=self.history_canvas.create_window(0,0,window=self.history_list,anchor="nw")
+        self.history_canvas.bind("<Configure>",lambda e:self.history_canvas.itemconfigure(list_window,width=e.width))
+        def resize_history(event=None):
+            height=self.history_list.winfo_reqheight()
+            self.history_canvas.configure(scrollregion=self.history_canvas.bbox("all"),height=min(220,max(60,height)))
+            if height>220 and not list_bar.winfo_manager():list_bar.pack(side="right",fill="y",padx=(6,0))
+            elif height<=220 and list_bar.winfo_manager():list_bar.pack_forget()
+        self.history_list.bind("<Configure>",resize_history)
+        self.history_editor = ttk.Frame(history, style="Panel.TFrame", padding=16)
+        self.history_editor.pack(fill="x")
+        self.history_title = ttk.Label(self.history_editor, text="選擇自己的版本以修改備註", style="Panel.TLabel", foreground=GOLD)
+        self.history_title.pack(anchor="w", pady=(0, 10))
+        self.history_notes = tk.Text(self.history_editor, height=5, bg=SURFACE, fg=TEXT, insertbackground=TEXT, relief="flat", wrap="word", padx=12, pady=10, font=("Microsoft JhengHei UI", 10))
+        self.history_notes.pack(fill="x", pady=(0, 10))
+        actions=ttk.Frame(self.history_editor, style="FlatPanel.TFrame"); actions.pack(fill="x")
+        self.history_save=self.button(actions, "儲存此版本備註", lambda: self.act_release("notes"))
+        self.history_save.configure(style="Primary.TButton")
+        self.history_withdraw=self.button(actions, "下架此版本", lambda: self.act_release("withdraw"))
         if self.user["admin"]:
-            self.button(row, "核准發布", lambda: self.act_release("approve"))
-            self.button(row, "設為推薦", lambda: self.act_release("recommend"))
             self.build_admin(inner)
-        ttk.Label(history, text="修改備註會使用「發布版本」頁籤的備註欄內容。", foreground=MUTED).pack(anchor="w")
         self.render_release_admin()
         self.author_extra_tabs=[(tab,inner.tab(tab,'text')) for tab in inner.tabs() if tab!=publish_tab]
         for tab,_ in self.author_extra_tabs:inner.forget(tab)
@@ -829,23 +852,50 @@ class App(tk.Tk):
         self.job("上傳、驗證與發布元件…", work, done)
 
     def render_release_admin(self):
-        if not self.cat or not hasattr(self, "history_tree"):
+        if not self.cat or not hasattr(self, "history_list") or not self.history_list.winfo_exists() or not self.user:
             return
-        self.history_tree.delete(*self.history_tree.get_children())
-        for r in reversed(self.cat["releases"]):
-            if self.user["admin"] or r["author_id"] == self.user["uid"]:
-                state = "待審核" if r.get("pending") else "已下架" if r["withdrawn"] else "推薦" if r["id"] == self.cat["recommended"] else "已發布"
-                self.history_tree.insert("", "end", iid=r["id"], text=r["id"], values=(r["author"], state, ", ".join(r["components"])))
-        phases = {"validating": "自動驗證中", "awaiting_review": "待管理者審核", "publishing": "正在發布", "failed": "驗證／發布失敗", "withdrawn": "已撤回"}
+        for child in self.history_list.winfo_children(): child.destroy()
+        rows=[r for r in self.cat["releases"] if r["author_id"]==self.user["uid"]]
+        rows.sort(key=lambda r:(r.get("published_at",0),r["id"]), reverse=True)
+        self.history_records={r["id"]:r for r in rows}
+        phases={"validating":"自動驗證中","awaiting_review":"待審核","publishing":"正在發布","failed":"發布失敗","withdrawn":"已撤回"}
         for publication in self.publications:
-            if publication["status"] == "published" or self.history_tree.exists(publication["id"]):
-                continue
-            self.history_tree.insert("", "end", iid=publication["id"], text=publication["id"], values=("自己的版本" if publication["author_id"] == self.user["uid"] else "作者提交", phases.get(publication["status"], publication["status"]), publication.get("error") or "等待處理"))
+            if publication["status"] not in phases or publication["id"] in self.history_records:continue
+            if publication["author_id"]!=self.user["uid"]:continue
+            record={**publication,"pending":True,"notes":publication.get("notes", ""),"author":publication.get("author") or self.user.get("nickname"),"components":{},"phase":phases[publication["status"]]}
+            rows.append(record); self.history_records[record["id"]]=record
+        for record in rows:
+            card=ttk.Frame(self.history_list,style="Panel.TFrame",padding=(14,9)); card.pack(fill="x",pady=(0,8))
+            row=ttk.Frame(card,style="FlatPanel.TFrame");row.pack(fill="x")
+            ttk.Radiobutton(row,style="Panel.TRadiobutton",text=record["id"],value=record["id"],variable=self.history_var,command=self.select_history_release).pack(side="left")
+            state=record.get("phase") or ("已下架" if record.get("withdrawn") else "已發布")
+            ttk.Label(row,text=state,style="Panel.TLabel",foreground=MUTED).pack(side="right")
+            names="、".join(self.cat["components"].get(cid,{}).get("name",cid) for cid in record["components"])
+            ttk.Label(card,text=f"{record.get('author') or '作者'}  ·  {names or '等待發布處理'}",style="Panel.TLabel",foreground=MUTED).pack(anchor="w",pady=(5,0))
+        if not rows:
+            ttk.Label(self.history_list,text="你尚未發布版本；發布後可在這裡選擇並修改備註。",foreground=MUTED).pack(anchor="w",pady=12)
+        if self.history_var.get() not in self.history_records:self.history_var.set(rows[0]["id"] if rows else "")
+        self.select_history_release()
+        if hasattr(self,"admin_forms") and self.admin_forms.winfo_exists():self.admin_forms.render_reviews()
+
+    def select_history_release(self):
+        record=self.history_records.get(self.history_var.get())
+        self.history_title.configure(text=("修改備註 · "+record["id"]) if record else "選擇自己的版本以修改備註")
+        self.history_notes.configure(state="normal");self.history_notes.delete("1.0","end")
+        if record:self.history_notes.insert("1.0",record.get("notes") or "")
+        own=bool(record and record["author_id"]==self.user["uid"])
+        editable=bool(record and not record.get("pending") and (self.user["admin"] or own and self.user["grant"].get("edit_notes")))
+        self.history_save.state(["!disabled"] if editable else ["disabled"])
+        self.history_notes.configure(state="normal" if editable else "disabled")
+        withdraw=bool(record and (self.user["admin"] or own and self.user["grant"].get("withdraw")) and not record.get("withdrawn"))
+        self.history_withdraw.state(["!disabled"] if withdraw else ["disabled"])
 
     def act_release(self, action):
-        selection = self.history_tree.selection(); require(selection, "請選擇版本")
-        b = {"id": selection[0], "action": action, "notes": self.pub_notes.get("1.0", "end").strip()}
-        self.job("更新版本狀態…", lambda: self.client.request("/release", b), lambda _: self.refresh())
+        rid=self.history_var.get();require(rid in self.history_records,"請選擇版本")
+        require(self.history_records[rid]["author_id"]==self.user["uid"],"此頁只能管理自己發布的版本")
+        b={"id":rid,"action":action}
+        if action=="notes":b["notes"]=self.history_notes.get("1.0","end-1c")
+        self.job("儲存版本備註…" if action=="notes" else "更新版本狀態…",lambda:self.client.request("/release",b),lambda _:self.refresh())
 
     def build_admin(self, inner):
         from .admin_forms import AdminForms

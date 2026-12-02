@@ -185,3 +185,41 @@ class UITests(Fixture):
             destroy.assert_not_called()
             self.assertFalse(self.app.busy)
             self.assertIn('已保留目前程式',self.app.status.get())
+
+    def test_history_edits_selected_own_release_in_place(self):
+        self.app.cat['releases'][0]['author_id']='other'
+        self.app.logged_in({'uid':'A','admin':True,'grant':{},'nickname':'作者暱稱'})
+        self.assertNotIn('r1',self.app.history_records)
+        self.app.history_var.set('r2');self.app.select_history_release()
+        self.assertEqual(self.app.history_notes.get('1.0','end-1c'),'r2')
+        self.app.pub_notes.insert('1.0','unrelated publishing draft')
+        self.app.history_notes.delete('1.0','end');self.app.history_notes.insert('1.0','edited right here')
+        with patch.object(self.app.client,'request',return_value={}) as request,patch.object(self.app,'refresh'),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.act_release('notes')
+        request.assert_called_once_with('/release',{'id':'r2','action':'notes','notes':'edited right here'})
+        self.app.history_var.set('rb');self.app.select_history_release()
+        self.assertEqual(self.app.history_notes.get('1.0','end-1c'),'rb')
+
+    def test_latest_release_ignores_legacy_recommendation(self):
+        self.app.cat['recommended']='r1'
+        self.app.cat['releases'][1]['published_at']=100
+        self.app.release_var.set('');self.app.render_releases()
+        self.assertEqual(self.app.release_var.get(),'r2')
+
+    def test_history_revoked_author_does_not_touch_destroyed_widgets(self):
+        self.app.logged_in({'uid':'A','admin':True,'grant':{}})
+        self.app.logged_in({'uid':'A','admin':False,'grant':{}})
+        self.app.render_release_admin()
+        self.assertEqual(len(self.app.tabs.tabs()),3)
+
+    def test_many_history_versions_keep_note_editor_near_the_list(self):
+        import copy
+        template=self.app.cat['releases'][0]
+        self.app.cat['releases']=[{**copy.deepcopy(template),'id':f'v{i}','published_at':i,'author_id':'A'} for i in range(50)]
+        self.app.cat['recommended']=None
+        self.app.logged_in({'uid':'A','admin':True,'grant':{}})
+        self.app.toggle_author_management();self.app.tabs.select(self.app.author_tab)
+        self.app.author_inner.select(1);self.app.update()
+        self.assertEqual(len(self.app.history_records),50)
+        self.assertLessEqual(self.app.history_canvas.winfo_height(),240)
+        self.assertLessEqual(self.app.history_editor.winfo_y(),330)

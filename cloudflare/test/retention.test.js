@@ -4,15 +4,15 @@ import {retainReleases} from '../src/retention.js';
 import {fixture,grant} from './helpers.js';
 import {Publishing} from '../src/publishing.js';
 
-test('50 releases per immutable author preserve recommendation and inherited components',()=>{
+test('50 releases per immutable author keep latest versions and inherited components without recommendation preference',()=>{
  const cat={recommended:'a0',releases:[],versions:[]};
  for(let i=0;i<52;i++){cat.releases.push({id:'a'+i,author_id:'a',author:i%2?'new':'old',published_at:i,components:{text:'v'+i}});cat.versions.push({id:'v'+i});}
  cat.releases[51].components.map='v1';
  cat.releases.push({id:'b0',author_id:'b',published_at:0,components:{text:'vb'}});cat.versions.push({id:'vb'});
  retainReleases(cat);
  assert.equal(cat.releases.filter(r=>r.author_id==='a').length,50);
- assert.ok(cat.releases.some(r=>r.id==='a0'));assert.ok(!cat.releases.some(r=>r.id==='a1'));
- assert.ok(cat.versions.some(v=>v.id==='v1'));assert.ok(!cat.versions.some(v=>v.id==='v2'));
+ assert.ok(!cat.releases.some(r=>r.id==='a0'));assert.ok(!cat.releases.some(r=>r.id==='a1'));
+ assert.ok(cat.versions.some(v=>v.id==='v1'));assert.ok(cat.versions.some(v=>v.id==='v2'));
  assert.ok(cat.releases.some(r=>r.id==='b0'));
 });
 

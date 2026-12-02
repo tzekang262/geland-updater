@@ -6,7 +6,7 @@ from .core import detect_build
 
 def publication_defaults(cat,user,path='',imported_version=None):
     releases=[r for r in cat.get('releases',[]) if not r.get('withdrawn')]
-    base=next((r for r in releases if r['id']==cat.get('recommended')),releases[-1] if releases else None)
+    base=max(releases,key=lambda r:(r.get('published_at',0),r['id'])) if releases else None
     versions=[v for v in cat.get('versions',[]) if base and v['id'] in base['components'].values()]
     builds=set.intersection(*(set(v['game_builds']) for v in versions)) if versions else {b['id'] for b in cat.get('game_builds',[])}
     if path:

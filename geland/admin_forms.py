@@ -23,15 +23,15 @@ class AdminForms(ttk.Frame):
         self.kind=tk.StringVar(value='工具入口')
         top=ttk.Frame(self);top.pack(fill='x',pady=(0,10))
         ttk.Label(top,text='管理項目',foreground='#d1b579').pack(side='left',padx=(0,10))
-        chooser=ttk.Combobox(top,textvariable=self.kind,values=['工具入口','作者權限','元件設定','程式本體發布'],state='readonly',width=20);chooser.pack(side='left');chooser.bind('<<ComboboxSelected>>',lambda e:self.show())
+        chooser=ttk.Combobox(top,textvariable=self.kind,values=['工具入口','發布審核','作者權限','元件設定','程式本體發布'],state='readonly',width=20);chooser.pack(side='left');chooser.bind('<<ComboboxSelected>>',lambda e:self.show())
         self.canvas=tk.Canvas(self,bg='#11151b',highlightthickness=0)
         bar=ttk.Scrollbar(self,orient='vertical',command=self.canvas.yview);bar.pack(side='right',fill='y')
         self.canvas.configure(yscrollcommand=bar.set);self.canvas.pack(fill='both',expand=True)
         self.content=ttk.Frame(self.canvas);window=self.canvas.create_window(0,0,window=self.content,anchor='nw')
         self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(window,width=e.width))
         self.content.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')))
-        self.frames={k:ttk.Frame(self.content) for k in ['工具入口','作者權限','元件設定','程式本體發布']}
-        self.build_tools();self.build_authors();self.build_components();self.build_manager();self.show()
+        self.frames={k:ttk.Frame(self.content) for k in ['工具入口','發布審核','作者權限','元件設定','程式本體發布']}
+        self.build_tools();self.build_reviews();self.build_authors();self.build_components();self.build_manager();self.show()
     def show(self):
         for frame in self.frames.values():frame.pack_forget()
         self.frames[self.kind.get()].pack(fill='both',expand=True)
@@ -176,3 +176,29 @@ class AdminForms(ttk.Frame):
             upload=self.app.client.request('/upload/manager/exe',raw=path.read_bytes())
             return self.app.client.request('/configure',{'kind':'manager_update','payload':{'version':version,'sha256':upload['sha256']}})
         self.app.job('上傳並提交程式本體更新…',work,lambda _:self.app.status.set('已提交本體更新，請至歷史管理查看驗證與發布狀態。'))
+
+    def build_reviews(self):
+        f=self.frames['發布審核']
+        ttk.Label(f,text='待審核的作者提交',foreground='#d1b579',font=('Microsoft JhengHei UI',12,'bold')).pack(anchor='w',pady=(6,10))
+        ttk.Label(f,text='此處只處理提交審核；自己的已發布版本請到「歷史管理」編輯。',foreground='#aca99f',wraplength=650).pack(anchor='w',pady=(0,10))
+        self.btn(f,'重新整理待審核清單',self.load_reviews).pack_configure(anchor='w',side='top')
+        self.review_list=ttk.Frame(f);self.review_list.pack(fill='x',pady=10)
+        self.render_reviews()
+    def load_reviews(self):
+        def done(rows):
+            self.app.publications=rows;self.render_reviews()
+        self.app.job('讀取待審核提交…',lambda:self.app.client.request('/publications'),done)
+    def render_reviews(self):
+        for child in self.review_list.winfo_children():child.destroy()
+        rows=[r for r in self.app.publications if r['status']=='awaiting_review']
+        if not rows:ttk.Label(self.review_list,text='目前沒有待審核的提交。',foreground='#aca99f').pack(anchor='w',pady=10)
+        for record in rows:
+            card=ttk.Frame(self.review_list,style='Panel.TFrame',padding=14);card.pack(fill='x',pady=(0,10))
+            ttk.Label(card,text=record['id'],style='Panel.TLabel',foreground='#d1b579').pack(anchor='w')
+            ttk.Label(card,text='作者：'+(record.get('author') or '授權作者'),style='Panel.TLabel',foreground='#aca99f').pack(anchor='w',pady=6)
+            ttk.Label(card,text=record.get('notes') or '未填發布備註',style='Panel.TLabel',wraplength=650).pack(fill='x',pady=(0,8))
+            row=ttk.Frame(card,style='FlatPanel.TFrame');row.pack(fill='x')
+            self.btn(row,'核准發布',lambda rid=record['id']:self.review_action(rid,'approve'))
+            self.btn(row,'撤回提交',lambda rid=record['id']:self.review_action(rid,'withdraw'))
+    def review_action(self,rid,action):
+        self.app.job('處理作者提交…',lambda:self.app.client.request('/release',{'id':rid,'action':action}),lambda _:self.load_reviews())

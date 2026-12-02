@@ -91,6 +91,7 @@ class Service:
         return json.loads(db.execute("SELECT value FROM settings WHERE key='catalog'").fetchone()[0])
 
     def save_catalog(self, db, cat):
+        cat["recommended"] = None
         validate_catalog(cat)
         cat["sequence"] += 1
         db.execute("UPDATE settings SET value=? WHERE key='catalog'", (json.dumps(cat, ensure_ascii=False),))
@@ -264,8 +265,7 @@ class Service:
                 else:
                     require(all(not next(v for v in cat["versions"] if v["id"] == vid)["withdrawn"] for vid in r["components"].values()), "沿用元件已下架，無法核准")
             elif action == "recommend":
-                require(u["admin"] and not r["withdrawn"], "僅管理者可推薦已發布版本")
-                cat["recommended"] = rid
+                raise SafetyError("版本推薦功能已移除")
             else:
                 raise SafetyError("操作無效")
             self.save_catalog(db, cat)

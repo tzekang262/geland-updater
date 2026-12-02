@@ -18,7 +18,7 @@ export class Store {
     for(let attempt=0;attempt<4;attempt++) {
       const row=await this.catalogRow(), cat=JSON.parse(row.value), result=await fn(cat);
       if(result?.noChange)return result;
-      retainReleases(cat);cat.sequence++;checkCatalog(cat);const mutation=randomToken();
+      cat.recommended=null;retainReleases(cat);cat.sequence++;checkCatalog(cat);const mutation=randomToken();
       const out=await this.db.batch([
         this.q("UPDATE settings SET value=?,revision=revision+1,mutation=? WHERE key='catalog' AND revision=?",JSON.stringify(cat),mutation,row.revision),
         this.q("INSERT INTO audit(time,uid,action,detail) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE key='catalog' AND mutation=?)",now(),uid,action,JSON.stringify(detail),mutation)

@@ -94,7 +94,7 @@ export function releaseAction(cat, rid, action, user, notes) {
     const affected=new Set();for(const v of cat.versions) if(v.version===rid && v.author_id===r.author_id){v.withdrawn=true;affected.add(v.id);}
     for(const other of cat.releases) if(Object.values(other.components).some(v=>affected.has(v)))other.withdrawn=true;
     if(cat.releases.some(x=>x.id===cat.recommended && x.withdrawn))cat.recommended=null;
-  } else if(action==='recommend') {requireThat(user.admin && !r.withdrawn,'僅管理者可推薦已發布版本',403);cat.recommended=rid;}
+  } else if(action==='recommend') {requireThat(false,'版本推薦功能已移除',400);}
   else throw new Error('版本操作無效');
   return checkCatalog(cat);
 }

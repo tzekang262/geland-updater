@@ -108,3 +108,21 @@ test('withdrawal cascades through inherited components and clears recommendation
   const cat=await f.store.catalog();cat.releases.push({...cat.releases[0],id:'r2'});cat.recommended='r2';releaseAction(cat,'r1','withdraw',f.admin);
   assert.equal(cat.recommended,null);assert(cat.releases.every(r=>r.withdrawn));assert(cat.versions.every(v=>v.withdrawn));
 });
+
+test('nickname applies to all own existing versions and future publications',async t=>{
+ const f=await fixture(t);await grant(f);
+ const p=new Publishing(f.store),job=await uploaded(f,f.author);
+ await validate(f,job);
+ const pub=await p.publish(f.author,requestFor('own-old',job));
+ const first=await fakeRelease(f,pub);await p.publicationResult(first.spec.id,first.payload,first.spec.nonce);
+ // Change while another publication is already in flight.
+ const pub2=await p.publish(f.author,requestFor('own-new',job));
+ const second=await fakeRelease(f,pub2);
+ await f.store.profile(f.author,'新暱稱');
+ await p.publicationResult(second.spec.id,second.payload,second.spec.nonce);
+ const cat=await f.store.catalog();
+ assert(cat.releases.every(r=>r.author==='新暱稱' && r.author_id===f.author.uid));
+ assert(cat.versions.every(v=>v.author==='新暱稱' && v.author_id===f.author.uid));
+ await assert.rejects(Promise.resolve().then(()=>releaseAction(cat,'own-old','recommend',f.admin)),/移除/);
+ assert.equal(cat.recommended,null);
+});

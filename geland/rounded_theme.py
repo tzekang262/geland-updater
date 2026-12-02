@@ -28,7 +28,7 @@ def install(root, style):
         style.element_create(name, 'image', image, ('disabled', disabled), ('pressed', active), ('active', active), border=9, sticky='nsew')
     for name, element in [('TButton', 'GE.Button'), ('Primary.TButton', 'GE.Primary')]:
         style.layout(name, [(element, {'sticky':'nswe', 'children':[('Button.padding', {'sticky':'nswe', 'children':[('Button.label', {'sticky':'nswe'})]})]})])
-        style.configure(name, borderwidth=0, padding=(14, 9))
+        style.configure(name, borderwidth=0, padding=(12, 6))
     style.element_create('GE.Field', 'image', field, ('focus', focus), border=9, sticky='nsew')
     for name, child in [('TEntry', 'Entry'), ('TCombobox', 'Combobox')]:
         children = [(child+'.padding', {'sticky':'nswe', 'children':[(child+'.textarea', {'sticky':'nswe'})]})]
@@ -48,6 +48,40 @@ def install(root, style):
     style.layout('FlatPanel.TFrame', [])
     style.configure('FlatPanel.TFrame', background='#1a2029')
     style.configure('Panel.TRadiobutton', background='#1a2029', foreground='#e9e3d7')
+    # Draw an explicit tick rather than the platform theme's ambiguous filled square.
+    unchecked=rounded('unchecked','#18202a','#8993a0',6)
+    checked=rounded('checked','#d1b579','#d1b579',6)
+    check_disabled=rounded('check_disabled','#232a34','#4d5661',6)
+    selected_disabled=rounded('selected_disabled','#7c755f','#7c755f',6)
+    def tick(image,color):
+        points=[(4,8),(7,11),(13,5)]
+        for (x0,y0),(x1,y1) in zip(points,points[1:]):
+            steps=max(abs(x1-x0),abs(y1-y0))
+            for i in range(steps+1):
+                x=round(x0+(x1-x0)*i/steps);y=round(y0+(y1-y0)*i/steps)
+                for dx,dy in ((0,0),(1,0),(0,1)):image.put(color,(x+dx,y+dy))
+    tick(checked,'#151b23');tick(selected_disabled,'#222832')
+    def indicator_gap(image):
+        result=tk.PhotoImage(master=root,width=image.width()+9,height=image.height())
+        root.tk.call(str(result),'copy',str(image),'-to',0,0)
+        images.append(result);return result
+    unchecked,checked,check_disabled,selected_disabled=map(indicator_gap,(unchecked,checked,check_disabled,selected_disabled))
+    style.element_create('GE.Check','image',unchecked,('disabled','selected',selected_disabled),('disabled',check_disabled),('selected',checked),sticky='')
+    style.layout('TCheckbutton',[('Checkbutton.padding',{'sticky':'nswe','children':[('GE.Check',{'side':'left','sticky':''}),('Checkbutton.label',{'side':'left','sticky':'w'})]})])
+    style.configure('TCheckbutton',padding=(2,5),indicatormargin=(0,0,9,0))
+    # Replace the raised notebook tabs, including inner management tabs.
+    tab=rounded('tab','#171e27','#171e27',7)
+    tab_selected=rounded('tab_selected','#32352f','#78613e',7)
+    def inset(image):
+        result=tk.PhotoImage(master=root,width=image.width()+8,height=image.height()+6)
+        root.tk.call(str(result),'copy',str(image),'-to',4,3)
+        images.append(result);return result
+    tab=inset(tab);tab_selected=inset(tab_selected)
+    style.element_create('GE.Tab','image',tab,('selected',tab_selected),('active',hover),border=12,sticky='nswe')
+    style.layout('TNotebook.Tab',[('GE.Tab',{'sticky':'nswe','children':[('Notebook.padding',{'sticky':'nswe','children':[('Notebook.label',{'sticky':'nswe'})]})]})])
+    style.configure('TNotebook.Tab',padding=(17,9),borderwidth=0,focuscolor='#d1b579')
+    style.map('TNotebook.Tab',foreground=[('selected','#ead3a2'),('!selected','#aca99f')])
+    style.configure('TNotebook',tabmargins=(0,4,0,10))
     root._rounded_theme_images = images
     if root.tk.call('tk', 'windowingsystem') == 'win32':
         def round_window():

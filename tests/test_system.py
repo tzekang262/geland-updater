@@ -420,13 +420,13 @@ class ServiceTests(Fixture):
         with self.assertRaises(SafetyError):
             self.service.publish(self.other, {"id": "stolen", "updates": {"text": sha256(self.payloads["t1"])}, "game_builds": ["test-build"], "compatibility": "group1"})
 
-    def test_pending_approval_recommend_withdraw(self):
+    def test_pending_approval_without_recommendation_and_withdraw(self):
         self.grant(False); r = self.publish_text()
         self.assertTrue(r["pending"]); self.assertTrue(r["withdrawn"])
         with self.assertRaises(SafetyError): self.service.release_action(self.admin, r["id"], "recommend")
         self.service.release_action(self.admin, r["id"], "approve")
-        self.service.release_action(self.admin, r["id"], "recommend")
-        self.assertEqual(self.service.catalog()["recommended"], r["id"])
+        with self.assertRaises(SafetyError): self.service.release_action(self.admin, r["id"], "recommend")
+        self.assertIsNone(self.service.catalog()["recommended"])
         self.service.release_action(self.author, r["id"], "withdraw")
         self.assertIsNone(self.service.catalog()["recommended"])
 
@@ -435,7 +435,7 @@ class ServiceTests(Fixture):
         map_file = self.service.upload(self.admin, "map", self.payloads["m1"])
         second = self.service.publish(self.admin, {"id": "r2", "base": first["id"], "updates": {"map": map_file["sha256"]}, "game_builds": ["test-build"], "compatibility": "group1"})
         self.assertEqual(first["components"]["text"], second["components"]["text"])
-        self.service.release_action(self.admin, "r2", "recommend")
+        with self.assertRaises(SafetyError): self.service.release_action(self.admin, "r2", "recommend")
         self.service.release_action(self.author, first["id"], "withdraw")
         self.assertTrue(next(r for r in self.service.catalog()["releases"] if r["id"] == "r2")["withdrawn"])
         self.assertIsNone(self.service.catalog()["recommended"])

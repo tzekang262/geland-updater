@@ -114,7 +114,11 @@ export class Publishing {
     }
     return {cleaned};
   }
-  async list(user) {return (await this.s.rows(user.admin?'SELECT * FROM publications ORDER BY created DESC LIMIT 200':'SELECT * FROM publications WHERE uid=? ORDER BY created DESC LIMIT 100',...user.admin?[]:[user.uid])).map(r=>this.publicStatus(r));}
+  async list(user) {
+    const query="SELECT p.*,COALESCE(json_extract(profile.value,'$.nickname'),json_extract(g.payload,'$.name')) AS author_name FROM publications p LEFT JOIN settings profile ON profile.key='profile:'||p.uid LEFT JOIN grants g ON g.uid=p.uid";
+    const rows=await this.s.rows(query+(user.admin?' ORDER BY p.created DESC LIMIT 200':' WHERE p.uid=? ORDER BY p.created DESC LIMIT 100'),...user.admin?[]:[user.uid]);
+    return rows.map(r=>({...this.publicStatus(r),author:r.author_name||(r.uid===user.uid?user.nickname:'')||'授權作者'}));
+  }
   async advance(id) {
     const row=await this.s.row('SELECT * FROM publications WHERE id=?',id);
     if(!row || row.status!=='validating')return;
@@ -168,7 +172,7 @@ export class Publishing {
         const job=await this.s.row("SELECT * FROM uploads WHERE id=? AND status='validated'",request.details_upload),asset=release.assets.find(a=>a.name===request.id+'_本次修改明細.xlsx');
         requireThat(job && asset && asset.size===job.size && asset.digest==='sha256:'+job.sha256,'正式修改明細不符');detailsUrl=asset.browser_download_url;
       }
-      await this.s.mutate(row.uid,'release.publish',{id:request.id,run_id:payload.run_id,github_release_id:release.id},cat=>{
+      await this.s.mutate(row.uid,'release.publish',{id:request.id,run_id:payload.run_id,github_release_id:release.id},async cat=>{
         if(request.kind==='manager') {const v=verified.manager;if(cat.manager_update?.version===request.version && cat.manager_update?.sha256===v.job.sha256)return {noChange:true};cat.manager_update={version:request.version,sha256:v.job.sha256,size:v.job.size,url:v.url};return;}
         const prior=cat.releases.find(r=>r.id===request.id);
         if(prior) {
@@ -176,7 +180,8 @@ export class Publishing {
           return {noChange:true};
         }
         // Recheck inherited compatibility against the latest catalog inside the CAS retry.
-        const components=validatePublication(cat,request,user),author=user.nickname||(user.admin?'GEland':user.grant.name);
+        const currentUser=await this.s.userById(row.uid);
+        const components=validatePublication(cat,request,currentUser),author=currentUser.nickname||(currentUser.admin?'GEland':currentUser.grant.name);
         for(const [cid,{job,url}] of Object.entries(verified)) {
           const vid=request.id+'.'+cid;
           cat.policies||={};cat.policies[job.policy_sha256]=JSON.parse(job.policy);
