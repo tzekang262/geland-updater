@@ -92,7 +92,7 @@ def install(root, style):
     style.element_create('GE.tab','image',tab,('selected',tab_selected),('active',tab_hover),border=8,padding=0,sticky='nswe')
     style.layout('TNotebook.Tab',[('GE.tab',{'sticky':'nswe','children':[('Notebook.padding',{'sticky':'nswe','children':[('Notebook.label',{'sticky':'nswe'})]})]})])
     style.configure('TNotebook.Tab',padding=(17,9),borderwidth=0,focuscolor='#d1b579')
-    style.map('TNotebook.Tab',foreground=[('selected','#ead3a2'),('!selected','#aca99f')],padding=[('selected',(17,9)),('!selected',(17,9))],expand=[('selected',(0,0,0,0)),('!selected',(0,0,0,0))])
+    style.map('TNotebook.Tab',background=[('selected','#11151b'),('!selected','#11151b')],foreground=[('selected','#ead3a2'),('!selected','#aca99f')],padding=[('selected',(17,9)),('!selected',(17,9))],expand=[('selected',(0,0,0,0)),('!selected',(0,0,0,0))])
     style.configure('TNotebook',tabmargins=(0,4,0,10))
     root._rounded_theme_images = images
     if root.tk.call('tk', 'windowingsystem') == 'win32':
