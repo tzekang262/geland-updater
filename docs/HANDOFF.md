@@ -61,3 +61,5 @@ Workers原生fetch不能綁到GitHub物件，adapter維持unbound wrapper；toke
 新對話先查health、signed catalog與git status，不要重做Railway/Google/Discord/App設定；不要回到要求管理者手填日常技術欄位。若使用者報更新問題，先看其Client.home/updates/result.json與最新plan，禁止顯示DPAPI token。既有測試腳本可重現，正式fixture寫入要有明確授權並finally清理。
 
 0.4.0 正式更新補充：已用 0.3.2 隔離副本完成真實已編譯助手更新，來源簽章、下載雜湊、新介面啟動回報、自動重啟及舊檔備份皆通過。詳見 public-self-update-0.4.0-verification.json。
+
+0.4.1 已完成正式發布：CI 46934641575、程式碼 fb0239600c51c6d5dd8e6aed36049f454f933ed9，Worker b4617204-3234-4edc-9833-c791df5ea825。正式 recommended=null、manager_update=0.4.1。雲端 EXE 自檢與 0.4.0→0.4.1 隔離副本更新／重啟／備份驗收通過。證據見 acceptance-0.4.1.json、public-self-update-0.4.1-verification.json。遷移工具已修正 wrangler --file 不回 JSON 的解析相容性。

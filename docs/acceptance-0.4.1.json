@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-03",
+  "version": "0.4.1",
+  "ci_run": 46934641575,
+  "source_commit": "fb0239600c51c6d5dd8e6aed36049f454f933ed9",
+  "cloud_windows_ci": "success",
+  "local_python_tests": 100,
+  "local_python_skipped": 1,
+  "workers_tests": 41,
+  "own_history_only_including_admin": true,
+  "notes_edit_in_same_page_tested": true,
+  "nickname_existing_and_inflight_versions_tested": true,
+  "recommendation_removed_from_public_catalog": true,
+  "official_binary_sha256": "f48a8537db663e784449316f465111b21fe1d42bebaa706b42d6833369f7824a",
+  "worker_deployment": "b4617204-3234-4edc-9833-c791df5ea825",
+  "visual_screenshot_review": "blocked: computer-use Windows sandbox initialization error"
+}

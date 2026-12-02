@@ -8,7 +8,7 @@ def main():
     env={**os.environ,'CI':'true','WRANGLER_SEND_METRICS':'false'}
     def sql(*options):
         result=subprocess.run(['node',str(args.wrangler_js),'d1','execute','geland-updater','--remote','--config',str(ROOT/'cloudflare/wrangler.jsonc'),*options,'--json'],env=env,capture_output=True,text=True,encoding='utf-8',check=True)
-        return json.loads(result.stdout)
+        return [] if "--file" in options else json.loads(result.stdout)
     quote=lambda value:"'"+str(value).replace("'","''")+"'"
     for attempt in range(3):
         row=sql('--command',"SELECT value,revision FROM settings WHERE key='catalog'")[0]['results'][0]
