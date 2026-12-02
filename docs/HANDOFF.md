@@ -59,3 +59,9 @@ Discord／Google Client Secret、最高管理者指定及限定 repo 的 GitHub 
 真正的 IPF 驗證已成功：run 46869721555，7 個資源全部通過，回報已寫入 D1；operator QA draft 已清除，沒有玩家發布。真實 D1 競爭兌換通過，臨時 sessions/grants 已清除。證據見 worker-actions-integration.json 與 d1-redemption-integration.json。最新 CI run 46869566241 成功（62 Python + 26 Workers），EXE 已編譯。
 
 管理者回覆不清楚是否有 OAuth 設定，已先引導至 Discord Developer Portal 建立 GEland 漢化管理器應用；勿假定已建立或已拿到 Secret。帳號持有人仍須完成必要 OAuth 與限定 repo 的 GitHub 發布授權。不要重做 Railway。
+
+## 0.2.0 預覽交付
+
+v0.2.0-preview.1 已發布，run 46871279500 通過 62 Python + 26 Workers 測試；實際下載的 EXE 已驗 SHA-256 及 frozen 啟動，確認 production_api_configured=true。本機 EXE 位於 dist/v0.2.0-preview.1/GElandManager.exe。證據見 release-0.2-verification.json。
+
+已在 runtime/production 準備 discord-input.json 與 google-input.json 空白本機設定檔，未填任何 Secret。管理者正在被引導先建立 Discord 應用，未宣稱 OAuth 已設定。

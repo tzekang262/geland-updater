@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "tk_started": true,
+  "menu": [
+    "漢化管理",
+    "其他工具",
+    "設定"
+  ],
+  "windows_drop_hook_enabled": true,
+  "production_api_configured": true,
+  "frozen": true,
+  "checked_date": "2026-12-02",
+  "release": "https://github.com/tzekang262/geland-updater/releases/tag/v0.2.0-preview.1",
+  "ci_run": "https://github.com/tzekang262/geland-updater/actions/runs/46871279500",
+  "python_tests_passed_in_cloud": 62,
+  "worker_tests_passed_in_cloud": 26,
+  "exe_sha256": "79deebe128c5bdc3febb31e2ac38da23c8501f8930afb21e537d48726c53d482",
+  "api": "https://geland-updater-api.tzekang262.workers.dev",
+  "real_oauth_tested": false,
+  "full_author_publish_tested": false,
+  "real_game_install_tested": false
+}
