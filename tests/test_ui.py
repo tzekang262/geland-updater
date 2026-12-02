@@ -113,3 +113,19 @@ class UITests(Fixture):
             self.app.cat["manager_update"]["version"] = version
             self.app.render_update_notice()
             self.assertEqual(self.app.update_notice.winfo_manager(), "")
+
+    def test_short_windows_keep_status_visible_and_settings_scrollable(self):
+        page, canvas, content = next(p for p in self.app.scroll_pages if p[2] is self.app.settings)
+        self.app.tabs.select(page)
+        for height in (540, 600, 760):
+            self.app.geometry(f"790x{height}")
+            self.app.status.set("目前已是最新版本。" * 12)
+            self.app.update()
+            footer = self.app.status_label
+            self.assertGreater(footer.winfo_height(), 10)
+            self.assertLessEqual(footer.winfo_y()+footer.winfo_height(),self.app.winfo_height())
+            self.assertGreater(canvas.winfo_height(), 100)
+            if content.winfo_reqheight() > canvas.winfo_height():
+                canvas.yview_moveto(1); self.app.update()
+                last = content.winfo_children()[-1]
+                self.assertLessEqual(last.winfo_rooty()+last.winfo_height(),canvas.winfo_rooty()+canvas.winfo_height()+1)

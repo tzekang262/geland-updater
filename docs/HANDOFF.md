@@ -92,3 +92,7 @@ Desktop has explicit signed-out/pending/signed-in role status. Provider availabi
 - 實測：隔離 Windows EXE 成功更新並啟動新版 Tk；新版內建版本與清單不符時還原舊檔並自動重啟舊版。76 Python 測試：75 通過、1 跳過。重複 Tk 測試根視窗仍有 ThemeChanged 清理警告。
 - 可重現：python scripts/check_self_update_windows.py（需要 Windows 與 requirements-build.txt；拋棄式測試信任與檔案僅在 runtime/selfupdate-e2e，不使用正式金鑰、不接觸遊戲）。
 - 本機交付 dist/ui-refresh-8/GElandManager.exe。正式 catalog 尚無 manager_update，且正式 GitHub 發布授權仍待設定，因此未測試正式公開版本的本體更新全流程，也未宣告正式更新已發布。
+
+
+## Google linked; short-window clipping fixed (2026-12-02)
+Official Google Web JSON imported via safe importer and Worker secrets configured. Live /health includes discord and google; Google authorize URL, official callback, scope openid profile, PKCE S256 verified. After owner completed binding, read-only D1 query confirmed both provider identities belong to the same existing owner UID (no email matching or extra admin identity grant). Desktop now caps initial size to screen, permits 540px minimum height where available, reserves bottom status before expandable content, wraps status text, and uses scrollable primary pages with responsive paragraph wrapping. Ten native UI tests passed including 540/600/760px footer visibility and reaching last settings paragraph. Local delivery dist/ui-refresh-9/GElandManager.exe. GitHub publishing credentials and actual game install tests remain pending.

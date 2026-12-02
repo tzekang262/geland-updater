@@ -22,7 +22,10 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("GEland · 漢化管理器")
-        self.geometry("1060x820"); self.minsize(790, 790)
+        available_width = max(600, self.winfo_screenwidth() - 60)
+        available_height = max(480, self.winfo_screenheight() - 100)
+        self.geometry(f"{min(1060, available_width)}x{min(820, available_height)}")
+        self.minsize(min(790, available_width), min(540, available_height))
         self.configure(bg=BG)
         self.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(self); style.theme_use("clam")
@@ -87,15 +90,18 @@ class App(tk.Tk):
         self.nav_buttons = {}
         self.tabs = ttk.Notebook(self); self.tabs.pack(fill="both", expand=True, padx=22)
         self.tabs.bind("<<NotebookTabChanged>>", self.sync_navigation)
-        self.player = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.player, text="漢化管理")
-        self.tools = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.tools, text="其他工具")
-        self.settings = ttk.Frame(self.tabs, padding=12); self.tabs.add(self.settings, text="設定")
+        self.scroll_pages = []
+        self.player = self.add_scroll_page("漢化管理")
+        self.tools = self.add_scroll_page("其他工具")
+        self.settings = self.add_scroll_page("設定")
+        self.bind("<MouseWheel>", self.scroll_page_wheel, add="+")
         self.build_player(); self.build_settings(); self.render_tools()
         self.update_auth_controls()
         self.sync_navigation()
         self.progress = ttk.Progressbar(self, mode="indeterminate", style="Horizontal.TProgressbar")
         self.status_label = ttk.Label(self, textvariable=self.status, wraplength=1000, foreground=GOLD, padding=(24, 10))
-        self.status_label.pack(fill="x")
+        self.status_label.pack(side="bottom", fill="x", before=self.tabs)
+        self.status_label.bind("<Configure>", lambda e: self.status_label.configure(wraplength=max(200, e.width - 48)))
         result_path = self.client.home / "updates" / "result.json"
         result = read_json(result_path, {})
         if result:
@@ -105,6 +111,50 @@ class App(tk.Tk):
         self.after(200, self.enable_file_drop)
         if self.client.base:
             self.after(250, self.refresh)
+
+    def add_scroll_page(self, title):
+        page = ttk.Frame(self.tabs)
+        canvas = tk.Canvas(page, background=BG, highlightthickness=0, borderwidth=0)
+        bar = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=bar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        content = ttk.Frame(canvas, padding=12)
+        window = canvas.create_window(0, 0, window=content, anchor="nw")
+        def resized(event=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            needed = content.winfo_reqheight() > canvas.winfo_height()
+            if needed and not bar.winfo_manager():
+                bar.pack(side="right", fill="y")
+            elif not needed and bar.winfo_manager():
+                bar.pack_forget(); canvas.yview_moveto(0)
+        def width_changed(event):
+            canvas.itemconfigure(window, width=event.width)
+            def wrap(widget):
+                for child in widget.winfo_children():
+                    if isinstance(child, ttk.Label) and int(float(child.cget("wraplength") or 0)) > 0:
+                        child.configure(wraplength=max(200, event.width - 32))
+                    wrap(child)
+            wrap(content)
+            resized()
+        content.bind("<Configure>", resized)
+        canvas.bind("<Configure>", width_changed)
+        self.tabs.add(page, text=title)
+        self.scroll_pages.append((page, canvas, content))
+        return content
+
+    def scroll_page_wheel(self, event):
+        # Let native dropdowns/text boxes keep their own wheel behavior.
+        if isinstance(event.widget, (ttk.Combobox, tk.Text, ttk.Treeview)):
+            return
+        for page, canvas, content in self.scroll_pages:
+            widget = event.widget
+            while widget is not None:
+                if widget in (content, canvas):
+                    if content.winfo_reqheight() > canvas.winfo_height():
+                        canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+                        return "break"
+                    return
+                widget = getattr(widget, "master", None)
 
     def sync_navigation(self, event=None):
         selected = self.tabs.select()
@@ -144,7 +194,7 @@ class App(tk.Tk):
             self.status.set("請等待目前作業完成。")
             return
         self.busy = True; self.status.set(label)
-        self.progress.pack(fill="x", padx=24, pady=(7, 0), before=self.status_label)
+        self.progress.pack(side="bottom", fill="x", padx=24, pady=(3, 0), before=self.tabs)
         self.progress.start(12)
         self.update_auth_controls()
         def work():
