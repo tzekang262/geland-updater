@@ -21,7 +21,7 @@ def main():
     if args.admin_uid:
         if not re.fullmatch(r'[A-Za-z0-9_-]{10,100}',args.admin_uid):raise SystemExit('Invalid account code')
         query="SELECT provider,subject FROM identities WHERE uid='"+args.admin_uid+"'"
-        result=subprocess.run(['node',str(args.wrangler_js),'d1','execute','geland-updater','--remote','--config',str(config),'--command',query,'--json'],check=True,capture_output=True,text=True,env=env)
+        result=subprocess.run(['node',str(args.wrangler_js),'d1','execute','geland-updater','--remote','--config',str(config),'--command',query,'--json'],check=True,capture_output=True,text=True,encoding='utf-8',env=env)
         rows=json.loads(result.stdout)[0]['results']
         if not rows or any(r['provider'] not in ('discord','google') for r in rows):raise SystemExit('No independently verified Discord/Google identity matches that account code')
         values['ADMIN_SUBJECTS']=','.join(r['provider']+':'+r['subject'] for r in rows)
@@ -42,11 +42,11 @@ def main():
         if name in parsed.get('vars',{}):parsed['vars'].pop(name);changed=True
     if changed:
         config.write_text(json.dumps(parsed,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        subprocess.run(['node',str(args.wrangler_js),'deploy','--config',str(config)],env=env,check=True,capture_output=True,text=True)
+        subprocess.run(['node',str(args.wrangler_js),'deploy','--config',str(config)],env=env,check=True,capture_output=True,text=True,encoding='utf-8')
     fd,path=tempfile.mkstemp(prefix='operator-',suffix='.json',dir=home)
     try:
         with os.fdopen(fd,'w',encoding='utf-8') as stream:json.dump(values,stream)
-        result=subprocess.run(['node',str(args.wrangler_js),'secret','bulk',path,'--config',str(config)],env=env,capture_output=True,text=True)
+        result=subprocess.run(['node',str(args.wrangler_js),'secret','bulk',path,'--config',str(config)],env=env,capture_output=True,text=True,encoding='utf-8')
         if result.returncode:raise SystemExit('Worker rejected secret setup; values were not printed')
         print('Worker secret names updated:',', '.join(sorted(values)))
     finally:

@@ -100,8 +100,15 @@ class Pipeline:
     def download(self, job):
         require(isinstance(job['asset_id'], int) and 0 < job['size'] <= MAX_FILE, 'Invalid staged asset')
         request = urllib.request.Request('https://api.github.com/repos/' + self.repository + '/releases/assets/' + str(job['asset_id']), headers={'Authorization': 'Bearer ' + self.token, 'Accept': 'application/octet-stream', 'User-Agent': 'GEland-Actions'})
-        with urllib.request.build_opener(Redirect()).open(request, timeout=90) as r:
-            return verify_download(r.read(job['size'] + 1), job)
+        try:
+            with urllib.request.build_opener(Redirect()).open(request, timeout=90) as r:
+                return verify_download(r.read(job['size'] + 1), job)
+        except urllib.error.HTTPError as exc:
+            message='GitHub asset download failed ('+str(exc.code)+')'
+            if 'application/json' in exc.headers.get('Content-Type',''):
+                try:message+=': '+str(json.loads(exc.read(4096)).get('message',''))[:200]
+                except (ValueError,UnicodeError):pass
+            raise ValueError(message) from None
 
     def complete(self, kind, spec, result):
         payload = {'id': spec['id'], 'run_id': self.run_id, 'head_sha': self.head, **result}
@@ -132,11 +139,11 @@ class Pipeline:
                 report = validate_exe(data)
             else:
                 raise ValueError('Unknown artifact type')
-            self.complete('uploads', spec, {'ok': True, 'sha256': spec['sha256'], 'size': len(data), 'asset_id': spec['asset_id'], 'report': report})
-            print('Validated asset:', spec['component'], spec['kind'], spec['sha256'])
         except Exception as exc:
             self.complete('uploads', spec, {'ok': False, 'error': type(exc).__name__ + ': asset validation failed'})
             raise
+        self.complete('uploads', spec, {'ok': True, 'sha256': spec['sha256'], 'size': len(data), 'asset_id': spec['asset_id'], 'report': report})
+        print('Validated asset:', spec['component'], spec['kind'], spec['sha256'])
 
     def release_for(self, spec):
         # Drafts are private staging; published tags are immutable and only reused
@@ -195,11 +202,11 @@ class Pipeline:
                 self.upload_asset(release, name, data)
             if release['draft']:
                 release = self.github('/releases/' + str(release['id']), 'PATCH', {'draft': False})
-            self.complete('publications', spec, {'ok': True, 'release_id': release['id']})
-            print('Published verified release:', spec['request']['id'])
         except Exception as exc:
             self.complete('publications', spec, {'ok': False, 'error': type(exc).__name__ + ': publication failed'})
             raise
+        self.complete('publications', spec, {'ok': True, 'release_id': release['id']})
+        print('Published verified release:', spec['request']['id'])
 
 
 def main():

@@ -8,7 +8,9 @@ on:
         required: true
         type: string
 permissions:
-  contents: read
+  # Private draft-release assets require repository push access. The token is
+  # ephemeral and this workflow executes only trusted main-branch code.
+  contents: write
 concurrency:
   group: validate-${{ inputs.job_id }}
   cancel-in-progress: false
