@@ -8,6 +8,8 @@
 
 ## 已執行
 
+- 開發預覽版：v0.1.0-preview.1 已公開為 prerelease，Actions run 46852672543 的 51 項測試全數通過，無跳過；已驗證下載的實際發布 EXE 雜湊及自動啟動，見 `release-verification.json`。
+
 - GitHub：已建立獨立儲存庫並推送，Actions run 46852119318 的測試、Windows EXE 編譯及產物上傳全部通過。
 
 - 隔離模擬遊戲：初次安裝、文字更新沿用地圖且不下載、指定元件、整體與單一元件回退、原廠備份還原。

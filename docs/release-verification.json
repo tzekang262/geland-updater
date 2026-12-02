@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "tk_started": true,
+  "menu": [
+    "漢化管理",
+    "其他工具",
+    "設定"
+  ],
+  "windows_drop_hook_enabled": true,
+  "production_api_configured": false,
+  "frozen": true,
+  "verified_date": "2026-12-02",
+  "repository": "https://github.com/tzekang262/geland-updater",
+  "release": "https://github.com/tzekang262/geland-updater/releases/tag/v0.1.0-preview.1",
+  "actions_run": "https://github.com/tzekang262/geland-updater/actions/runs/46852672543",
+  "cloud_tests_passed": 51,
+  "cloud_tests_skipped": 0,
+  "exe_sha256": "f0579183c5de7939299c123d382b026f6fece1ae863979938db93020e2fc4a04",
+  "is_prerelease": true
+}

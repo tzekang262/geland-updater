@@ -22,7 +22,7 @@
 
 ## GitHub 與外部設定
 
-已透過官方 GitHub CLI 2.106.0 裝置授權完成 tzekang262 身分確認，建立 https://github.com/tzekang262/geland-updater 並推送 main。首次 Actions run 46852119318 全部通過。市場專案未修改。
+已透過官方 GitHub CLI 2.106.0 裝置授權完成 tzekang262 身分確認，建立 https://github.com/tzekang262/geland-updater 並推送 main。首次 Actions run 46852119318 全部通過。已發布 v0.1.0-preview.1 開發預覽版，發布 run 46852672543 的 51 項測試全部通過；實際 Release EXE 已下載驗 hash 及啟動。市場專案未修改。
 
 GitHub CLI 可攜版位於 runtime/tools/gh.exe，GH_CONFIG_DIR 指向 runtime/github-cli；這些內容不入 Git，也不能上傳憑證。不要輸出 gh token 或 hosts.yml 內容。
 
@@ -40,3 +40,7 @@ GitHub CLI 可攜版位於 runtime/tools/gh.exe，GH_CONFIG_DIR 指向 runtime/g
 ## 注意
 
 runtime 內有研究解密副本與報告，不入 Git。只公開 docs/samples 內的雜湊／規則／統計。不要提交私鑰、.env、SQLite、原廠或漢化 IPF／解密 XML；正式檔案應走已授權發布來源。
+
+## 地圖後續研究線索
+
+原廠與目前遊戲 ui00041.ipf 都有 196 個相同 raw-name 資源，僅一筆 XML CRC 不同（原廠 72e45c1c、目前 a42b3fe4，現有大小 707 bytes）。以使用者提供的已審閱解密工具，在記憶體驗證這兩筆資源，大小與 CRC 均通過。尚未驗證所有 196 筆，也未建立正式資源規則，故程式仍阻擋加密地圖；不要把此研究線索說成地圖功能已完成。
