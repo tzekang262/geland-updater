@@ -51,6 +51,8 @@ EXE 產物：`dist/GElandManager.exe`，校驗碼：`dist/SHA256SUMS.txt`。單�
 
 ## 專案文件
 
+正式後端方向已改為沿用 Cloudflare Workers／D1 與 GitHub，見 [架構決策](docs/ARCHITECTURE-CLOUDFLARE.md)。現有 Python／SQLite 後端保留為移植參考，目前尚未完成 Workers 版。Railway 不再推進部署。
+
 - [完整規格與模型](docs/SPEC.md)
 - [部署與帳號設定](docs/DEPLOY.md)
 - [管理者操作](docs/ADMIN.md)

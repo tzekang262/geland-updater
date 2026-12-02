@@ -48,3 +48,7 @@ runtime 內有研究解密副本與報告，不入 Git。只公開 docs/samples 
 ## 2026-12-02 管理者最新澄清
 
 中文地圖是修改圖片中的英文，本版沒有製作。兩份 UI 樣本唯一 XML 差異已確認只是 VersionInfo 的版本號（42.16.04 與 42.40.97），不是地圖中文化。現已用伺服器 publish_enabled 狀態與玩家端未提供狀態阻擋誤發布，保留日後元件擴充。
+
+## 最新架構方向：停用 Railway 路線
+
+管理者要求優先沿用既有 D1 與 GitHub。已確認既有 Cloudflare 登入及 D1 清單可讀。正式後端改以 Workers + 專用 D1 + GitHub Releases/Actions；不部署 Railway。完整分工與移植注意事項見 ARCHITECTURE-CLOUDFLARE.md。目前仍是架構決策，Workers API 尚未移植完成。
