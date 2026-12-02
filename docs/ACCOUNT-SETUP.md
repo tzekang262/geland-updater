@@ -49,3 +49,13 @@ Workers／D1 已部署；正式作者登入與自動上傳仍需帳號持有人�
 先完成 Discord 或 Google 的真實登入，取得管理器設定頁的帳號代碼。再由持有 Cloudflare 部署權限的操作人員執行設定工具的 `--admin-uid <帳號代碼>`。工具從 D1 讀取已完成驗證的 provider:subject，存到 Worker secret 的 ADMIN_SUBJECTS，不使用 email 猜測或合併帳號。
 
 此步驟只能在受信任的本機部署環境執行，公開 API 不提供自行升級管理者的入口。設定完最高管理者後，一般作者只需使用一次性授權碼，不需要接觸任何部署憑證。
+
+
+## Google 官方 JSON 匯入（建議）
+1. 在 Google Cloud 專案的 Google Auth Platform 完成品牌設定，名稱 GEland 漢化管理器，對象選外部；只使用 openid/profile。測試模式需在 Audience 加入測試帳號。
+2. Clients → Create client → Web application，授權重新導向 URI 填入本文件 Google 回呼網址；此後端流程不需要 JavaScript origin。
+3. 下載官方用戶端 JSON，存到本機 runtime/production；不要貼出內容或提交 Git。
+4. 開發代理執行 scripts/import_google_credentials.py <下載檔> --wrangler-js <Wrangler JS>。工具只接受含正式回呼網址的 Web 憑證，安全匯入並部署；不顯示密鑰。
+5. 部署後驗證 /health、/auth/start 的 Google 端點、scope、redirect、PKCE。最高管理者先 Discord 登入，再綁定 Google，避免另建不共用權限的帳號；兩者分別完成驗證。
+
+2026-12-02：Google 本機兩欄尚空白；瀏覽器操作工具初始化重試失敗（Windows sandbox helper setup refresh error），需帳號持有人完成 Google Console 一次性設定。已完成匯入器與兩項測試；Google 真實登入、正式發布授權仍未完成。
