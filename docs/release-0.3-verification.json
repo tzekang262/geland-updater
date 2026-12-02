@@ -33,7 +33,8 @@
   ],
   "actual_game_file_acceptance": "game-directory-file-acceptance.json",
   "real_ipf_copy_acceptance": "real-ipf-copy-acceptance.json",
-  "real_game_display_chat_id_verified": false,
-  "github_publishing_authorization_complete": false,
-  "translation_published": false
+  "real_game_display_chat_id_verified": true,
+  "github_publishing_authorization_complete": true,
+  "translation_published": true,
+  "daily_author_api_end_to_end_verified": false
 }

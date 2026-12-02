@@ -51,8 +51,8 @@ def stage(client, target, parent_pid):
     candidate.write_bytes(download(update['url'], client.hosts, update['sha256'], update['size']))
     check_exe(candidate)
     helper = folder / 'update-helper.exe'
-    shutil.copyfile(target, helper)
-    plan = {'schema': 1, 'target': str(target), 'parent_pid': parent_pid,
+    shutil.copyfile(candidate, helper)
+    plan = {'schema': 1, 'helper_mode':'candidate', 'current_version':__version__, 'target': str(target), 'parent_pid': parent_pid,
             'old_sha256': file_hash(target), 'envelope': envelope, 'nonce': uuid.uuid4().hex}
     atomic_json(folder / 'plan.json', plan)
     return folder / 'plan.json'
@@ -71,7 +71,7 @@ def launch_helper(plan):
                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
-def wait_parent(pid, target, timeout=90):
+def wait_parent(pid, target, timeout=90, on_ready=None):
     """Keep a handle to the exact originating process, including its image path."""
     require(os.name == 'nt', '自動替換僅支援 Windows')
     from ctypes import wintypes
@@ -86,18 +86,22 @@ def wait_parent(pid, target, timeout=90):
     # and the signed candidate are still required before any replacement.
     if not handle:
         require(ctypes.get_last_error() == 87, '無法確認原程式狀態，已停止更新')
+        if on_ready: on_ready()
         return
     try:
         # An exited process can retain a valid handle while its image is gone.
         # Do not query the unmapped image of an already signalled process.
         if kernel.WaitForSingleObject(handle, 0) == 0:
+            if on_ready: on_ready()
             return
         name = ctypes.create_unicode_buffer(32768); size = wintypes.DWORD(len(name))
         if not kernel.QueryFullProcessImageNameW(handle, 0, name, ctypes.byref(size)):
             if kernel.WaitForSingleObject(handle, 0) == 0:
+                if on_ready: on_ready()
                 return
             raise SafetyError('無法辨識原程式路徑')
         require(os.path.normcase(os.path.abspath(name.value)) == os.path.normcase(str(target)), '原程式路徑不符')
+        if on_ready: on_ready()
         require(kernel.WaitForSingleObject(handle, timeout * 1000) == 0, '等待原程式結束逾時，未替換檔案')
     finally:
         kernel.CloseHandle(handle)
@@ -155,7 +159,11 @@ def load_plan(path, config, home):
     minimum = read_json(Path(home) / (identity + '.trust.json'), {'sequence':0})['sequence']
     cat = verify_catalog(plan['envelope'], config['public_key'], minimum)
     update = cat.get('manager_update')
-    require(update and newer(update['version']), '更新版本無效或未比目前版本新')
+    require(update, '更新版本資料不存在')
+    if plan.get('helper_mode')=='candidate':
+        require(newer(update['version'],plan.get('current_version')) and version_key(update['version'])==version_key(__version__), '更新助手與發布版本不符')
+    else:
+        require(not plan.get('helper_mode') and newer(update['version']), '更新版本無效或未比目前版本新')
     target = no_links(Path(plan['target']).absolute())
     require(target.suffix.lower() == '.exe' and target != path.parent / 'update-helper.exe', '更新目標無效')
     require(type(plan['parent_pid']) is int and plan['parent_pid'] > 0, '原程式識別碼無效')
@@ -170,8 +178,10 @@ def run_helper(path, config, home):
     target = None; parent_exited = False
     try:
         plan, target, candidate, update = load_plan(path, config, home)
-        require(file_hash(sys.executable) == plan['old_sha256'], '更新助手與原程式不符')
-        wait_parent(plan['parent_pid'], target)
+        expected_helper=update['sha256'] if plan.get('helper_mode')=='candidate' else plan['old_sha256']
+        require(file_hash(sys.executable)==expected_helper, '更新助手與已驗證檔案不符')
+        require(file_hash(target)==plan['old_sha256'], '原程式已由其他程序變更')
+        wait_parent(plan['parent_pid'],target,on_ready=lambda:atomic_json(Path(path).parent/'helper-ready.json',{'nonce':plan['nonce']}))
         parent_exited = True
         backup = no_links(target.with_name(target.name + '.previous-' + plan['nonce'] + '.exe'))
         ack = Path(path).parent / 'started.json'

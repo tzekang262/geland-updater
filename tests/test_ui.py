@@ -169,3 +169,19 @@ class UITests(Fixture):
         canvas.yview_moveto(1);self.app.update()
         last=content.winfo_children()[-1]
         self.assertLessEqual(last.winfo_rooty()+last.winfo_height(),canvas.winfo_rooty()+canvas.winfo_height()+1)
+
+    def test_failed_update_helper_keeps_the_existing_window_open(self):
+        from unittest.mock import Mock
+        from geland.core import atomic_json
+        folder=Path(self.tmp.name)/'update-plan';folder.mkdir();plan=folder/'plan.json';atomic_json(plan,{'nonce':'test-nonce'})
+        helper=Mock();helper.poll.return_value=1
+        callbacks=[]
+        def after(delay,callback):callbacks.append(callback)
+        def job(label,work,done):done(plan)
+        with patch('geland.desktop.sys.frozen',True,create=True),patch('geland.updater.launch_helper',return_value=helper),patch.object(self.app,'job',side_effect=job),patch.object(self.app,'after',side_effect=after),patch.object(self.app,'destroy') as destroy:
+            self.app.manager_update()
+            self.assertTrue(self.app.busy)
+            callbacks.pop(0)()
+            destroy.assert_not_called()
+            self.assertFalse(self.app.busy)
+            self.assertIn('已保留目前程式',self.app.status.get())

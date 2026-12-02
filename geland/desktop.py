@@ -906,9 +906,28 @@ class App(tk.Tk):
                 return
             from .updater import launch_helper
             atomic_json(self.preferences_path, {"game_path": self.path_var.get(), "remember_login": self.remember_login.get()})
-            launch_helper(plan)
-            self.status.set("更新已驗證，即將重新啟動管理器…")
-            self.after(100, self.destroy)
+            helper=launch_helper(plan)
+            nonce=read_json(plan)['nonce'];deadline=time.monotonic()+45
+            self.busy=True;self.update_auth_controls()
+            self.status.set("正在啟動已驗證的更新助手；目前視窗將在助手就緒後關閉…")
+            def waiting():
+                try: ready=read_json(plan.parent/'helper-ready.json',{})
+                except (ValueError,OSError): ready={}
+                if ready.get('nonce')==nonce:
+                    self.status.set("更新助手已就緒，正在重新啟動…")
+                    self.after(100,self.destroy)
+                    return
+                if helper.poll() is not None or time.monotonic()>deadline:
+                    if helper.poll() is None:
+                        import subprocess
+                        subprocess.run(['taskkill','/PID',str(helper.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                    self.busy=False;self.update_auth_controls()
+                    result=read_json(self.client.home/'updates/result.json',{})
+                    reason=result.get('message') if result.get('ok') is False else '助手啟動未完成'
+                    self.status.set("更新停止，已保留目前程式："+str(reason))
+                    return
+                self.after(100,waiting)
+            self.after(100,waiting)
         self.job("下載並驗證程式更新，完成後將自動重新啟動…", work, done)
 
 

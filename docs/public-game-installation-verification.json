@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-03",
+  "signed_catalog_sequence": 4,
+  "recommended": "20261202GEland1",
+  "game_build": "SEA-284270-20261202",
+  "existing_manual_translation_detected": true,
+  "actual_official_restore_passed": true,
+  "actual_official_download_install_passed": true,
+  "original_source_unchanged": true,
+  "immutable_original_backup_verified": true,
+  "final_dictionary_sha256": "669374097ded62798614ddce003654ac213aaf0d078cf54af205df43975dadcc",
+  "final_installed_component": "20261202GEland1-text",
+  "author": "GEland",
+  "source": "signed production catalog and official public GitHub release",
+  "daily_author_upload_api_exercised": false
+}

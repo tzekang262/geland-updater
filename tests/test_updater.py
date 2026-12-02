@@ -88,3 +88,11 @@ class UpdateTests(unittest.TestCase):
         child.wait(timeout=10)
         # Popen still owns its native process handle here.
         wait_parent(child.pid,Path(sys.executable),timeout=1)
+
+    @unittest.skipUnless(__import__('os').name=='nt','Windows process identity')
+    def test_wrong_live_parent_never_signals_ready(self):
+        import os
+        from geland.updater import wait_parent
+        ready=[]
+        with self.assertRaises(SafetyError):wait_parent(os.getpid(),Path('C:/not-the-manager.exe'),timeout=1,on_ready=lambda:ready.append(True))
+        self.assertEqual(ready,[])

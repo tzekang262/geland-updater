@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-03",
+  "cause": "legacy updater queried exited process image",
+  "actual_user_target": "D:\\GPT\\漢化\\dist\\ui-refresh-9\\GElandManager.exe",
+  "official_version": "0.3.1",
+  "official_sha256": "36d78d3e278bfbe6743ce823c2617ab33b99eef620610ebf3e5bc3cb54da83b3",
+  "old_backup_verified": true,
+  "new_frozen_ui_acknowledged": true,
+  "success": true
+}

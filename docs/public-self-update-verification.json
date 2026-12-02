@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-03",
+  "old_version": "0.2.0 ui-refresh-9 local frozen build",
+  "new_version": "0.3.1",
+  "official_release": "https://github.com/tzekang262/geland-updater/releases/tag/manager-0.3.1",
+  "signed_catalog_sequence": 5,
+  "official_download_sha256": "36d78d3e278bfbe6743ce823c2617ab33b99eef620610ebf3e5bc3cb54da83b3",
+  "source_signature_verified": true,
+  "actual_old_frozen_helper_used": true,
+  "new_frozen_ui_start_acknowledged": true,
+  "old_backup_verified": true,
+  "disposable_copy_only": true,
+  "success": true,
+  "retained_parent_handle_edge_fix_tested_separately": true
+}
