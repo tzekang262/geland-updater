@@ -32,9 +32,10 @@ class ShortcutTests(unittest.TestCase):
  def test_unrelated_same_name_shortcut_is_preserved(self):
   link=self.desktop/(NAME+'.lnk')
   unrelated=self.root/'unrelated.exe';unrelated.write_bytes(b'MZ')
-  env={**os.environ,'GE_TEST_LINK':str(link),'GE_TEST_TARGET':str(unrelated)}
+  env={**os.environ,'GE_TEST_LINK':str(self.desktop/'fixture.lnk'),'GE_TEST_TARGET':str(unrelated)}
   result=subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'),'-NoProfile','-NonInteractive','-Command',"$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:GE_TEST_LINK);$l.TargetPath=$env:GE_TEST_TARGET;$l.Save()"],env=env,capture_output=True,text=True,encoding='utf-8',creationflags=subprocess.CREATE_NO_WINDOW)
   self.assertEqual(result.returncode,0,result.stderr)
+  (self.desktop/'fixture.lnk').rename(link)
   digest=file_hash(link);result=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
   self.assertNotEqual(Path(result['path']),link);self.assertEqual(file_hash(link),digest)
 

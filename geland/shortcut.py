@@ -50,8 +50,9 @@ for($i=0;$i -lt 100;$i++){
  $name=$env:GELAND_SC_NAME;if($i -gt 0){$name+=' ('+$i+')'}
  $path=[IO.Path]::Combine($env:GELAND_SC_DESKTOP,$name+'.lnk')
  if(!(Test-Path -LiteralPath $path)){$free=$path;break}
- try{$old=$shell.CreateShortcut($path);$entries+=@{path=$path;target=$old.TargetPath;working=$old.WorkingDirectory;has_args=[bool]$old.Arguments}}
+ try{[IO.File]::Copy($path,$env:GELAND_SC_TEMP,$false);$old=$shell.CreateShortcut($env:GELAND_SC_TEMP);$entries+=@{path=$path;target=$old.TargetPath;working=$old.WorkingDirectory;has_args=[bool]$old.Arguments}}
  catch{$entries+=@{path=$path;target='';working='';has_args=$true}}
+ finally{if([IO.File]::Exists($env:GELAND_SC_TEMP)){[IO.File]::Delete($env:GELAND_SC_TEMP)}}
 }
 @{entries=$entries;free=$free}|ConvertTo-Json -Depth 4 -Compress
 """
