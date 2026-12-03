@@ -1,3 +1,15 @@
+# 0.5.3 本次交接（2026-12-03）
+
+使用者授權將玩家更新快取改為成功啟動後自動清理，只留最近一份可回復管理器備份；遊戲原廠備份不動。玩家首次正常啟動免安裝 EXE 自動建立桌面捷徑並通知。設定提供建立／修復桌面捷徑。
+
+update_cleanup.py 僅處理 LocalAppData/GElandManager/updates 下32位hex工作目錄；驗證歷史Ed25519簽章（只識別快取，不拿舊清單安裝）、SHA及nonce健康標記，白名單只含candidate/helper/previous.exe及工作JSON。保留最近一份已驗證previous.exe，約十筆完成工作 metadata；不遞迴刪除，逐檔no_links，未知檔案／連結／未完成回復／仍運作原行程保護。先刪helper，Windows鎖定時保護整個工作。新helper寫completed/failed；stage先存plan，失敗能清除部分下載。拒絕從更新暫存或備份EXE再自我更新。來源Root階段失敗安全與不碰IPF原檔均有測試。
+
+shortcut.py 使用Windows正式Desktop位置（含重導向），以per-user WScript.Shell建立原生lnk，不需admin。非相關同名捷徑保留並改用序號名稱，版本較舊的副本不將捷徑指回舊版，已存在同位置不重建；搬移較新版本則原子更新同一捷徑。描述與路徑以環境參數傳給固定PowerShell腳本，背景不開console，從exe父目錄啟動。新玩家建立／現有玩家備妥捷徑會以常駐內嵌提示告知，知道了後存notified，下次不重複。同路徑本體更新不重複建捷徑。
+
+App normal frozen啟動1.8秒後用獨立背景工作執行維護，自己的queue不干擾安裝busy狀態；smoke不執行維護，暫存內EXE不執行；原生公開更新驗收加GELAND_DISABLE_DESKTOP_SHORTCUT=1，防止測試副本改真桌面。真實維護紀錄maintenance-last.json及提示mapped記錄desktop-notice-shown.json可驗收。
+
+本機126全測試（略過1）通過，再新增搬移捷徑測試，4項原生捷徑及8項清理測試通過；最終CI應127。只做過真實更新目錄dry-run：15檔257131970 bytes可清，protected/pending=0，尚未真實刪檔。交付時以真正更新重啟後自動維護驗收，記錄前後實際用量。開發dist/build/runtime不屬玩家快取，不可整包刪除（含工具憑證及開發測試資料）。以下為歷史。
+
 0.5.2 正式交付：CI 47053862925、source48f558bc48023bc885f0037b23892a4ba9488e16，SHA6441f6a46818389e0b33032f1947caa7f08b37fe0438760140aa993845f83f44。manager-0.5.2已發布pin；雲端114Python及43Workers測試通過。隔離更新驗收後，真實固定桌面入口已透過驗簽candidate helper從0.5.0原位置更新到0.5.2；新GUI ack、舊備份與root SHA均通過，/me加密登入仍為admin。證據acceptance-0.5.2.json、fixed-entry-update-0.5.2.json、public-self-update-0.5.2-verification.json。
 
 # 0.5.2 標示補充（2026-12-03）

@@ -13,7 +13,7 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--old-exe',type=Path,required=True);p.add_argument('--old-version',required=True);p.add_argument('--new-version',required=True);p.add_argument('--candidate-helper',action='store_true');a=p.parse_args()
  old=no_links(a.old_exe);require(old.is_relative_to(ROOT/'dist'),'Use only an already reviewed dist binary')
  root=no_links(ROOT/'runtime/public-update-acceptance'/uuid.uuid4().hex);root.mkdir(parents=True);home=root/'client';home.mkdir();target=root/'GElandManager.exe';shutil.copyfile(old,target);old_hash=file_hash(target)
- env={**os.environ,'GELAND_CLIENT_HOME':str(home),'PYINSTALLER_RESET_ENVIRONMENT':'1'}
+ env={**os.environ,'GELAND_CLIENT_HOME':str(home),'PYINSTALLER_RESET_ENVIRONMENT':'1','GELAND_DISABLE_DESKTOP_SHORTCUT':'1'}
  startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
  smoke=root/'old-smoke.json';parent=subprocess.Popen([str(target),'--smoke-test',str(smoke)],env=env,startupinfo=startup);parent.wait(timeout=25)
  require(read_json(smoke)['version']==a.old_version,'Old binary version differs')
@@ -22,11 +22,13 @@ def main():
  plan=folder/'plan.json';payload={'schema':1,'target':str(target),'parent_pid':parent.pid,'old_sha256':old_hash,'envelope':envelope,'nonce':uuid.uuid4().hex}
  if a.candidate_helper:payload.update(helper_mode='candidate',current_version=a.old_version)
  atomic_json(plan,payload)
- previous=os.environ.get('GELAND_CLIENT_HOME');os.environ['GELAND_CLIENT_HOME']=str(home)
+ previous=os.environ.get('GELAND_CLIENT_HOME');previous_shortcut=os.environ.get('GELAND_DISABLE_DESKTOP_SHORTCUT');os.environ['GELAND_CLIENT_HOME']=str(home);os.environ['GELAND_DISABLE_DESKTOP_SHORTCUT']='1'
  try:helper=launch_helper(plan)
  finally:
   if previous is None:os.environ.pop('GELAND_CLIENT_HOME',None)
   else:os.environ['GELAND_CLIENT_HOME']=previous
+  if previous_shortcut is None:os.environ.pop('GELAND_DISABLE_DESKTOP_SHORTCUT',None)
+  else:os.environ['GELAND_DISABLE_DESKTOP_SHORTCUT']=previous_shortcut
  result_path=home/'updates/result.json';deadline=time.monotonic()+90
  while time.monotonic()<deadline and not result_path.exists():time.sleep(.2)
  require(result_path.exists(),'Updater result missing');result=read_json(result_path);require(result['ok'],result.get('message','Update failed'))

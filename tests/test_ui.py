@@ -314,3 +314,15 @@ class UITests(Fixture):
         self.assertTrue(card.file_body.winfo_manager());self.assertTrue(card.note.winfo_manager())
         self.assertEqual(self.app.install_choices,{})
         self.assertTrue(self.app.install_button.instate(['disabled']))
+
+    def test_desktop_notice_is_visible_until_acknowledged(self):
+        from geland.core import atomic_json,read_json
+        import sys
+        atomic_json(self.app.client.home/'desktop-shortcut.json',{'target':sys.executable,'notified':False})
+        self.app.show_shortcut_notice('桌面捷徑已建立','之後可從桌面「GEland 漢化管理器」開啟。')
+        self.app.update()
+        self.assertTrue(self.app.shortcut_notice.winfo_ismapped())
+        button=next(w for w in self.app.shortcut_notice.winfo_children() if w.winfo_class()=='TButton')
+        button.invoke()
+        self.assertTrue(read_json(self.app.client.home/'desktop-shortcut.json')['notified'])
+        self.assertFalse(self.app.shortcut_notice.winfo_exists())

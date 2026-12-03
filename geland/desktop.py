@@ -118,6 +118,63 @@ class App(tk.Tk):
         self.after(200, self.enable_file_drop)
         if self.client.base:
             self.after(250, self.refresh)
+        self.maintenance_running=False;self.maintenance_queue=queue.Queue();self.shortcut_notice=None
+        if getattr(sys,'frozen',False) and '--smoke-test' not in sys.argv:
+            self.after(1800,self.start_maintenance)
+
+    def start_maintenance(self):
+        if not getattr(sys,'frozen',False) or self.maintenance_running:return
+        executable=Path(sys.executable).absolute()
+        if executable.is_relative_to(self.client.home/'updates'):return
+        self.maintenance_running=True
+        def work():
+            result={}
+            try:
+                from .update_cleanup import cleanup_updates
+                result['cleanup']=cleanup_updates(self.client.home,self.client.config,executable)
+            except Exception as exc:result['cleanup_error']=str(exc)
+            if os.environ.get('GELAND_DISABLE_DESKTOP_SHORTCUT')!='1':
+                try:
+                    from .shortcut import ensure_shortcut
+                    result['shortcut']=ensure_shortcut(executable,self.client.home,__version__)
+                except Exception as exc:result['shortcut_error']=str(exc)
+            try:atomic_json(self.client.home/'maintenance-last.json',{'version':__version__,'time':time.time(),**result})
+            except Exception:pass
+            self.maintenance_queue.put(result)
+        threading.Thread(target=work,daemon=True).start()
+        def poll():
+            try:result=self.maintenance_queue.get_nowait()
+            except queue.Empty:self.after(100,poll);return
+            self.maintenance_running=False
+            if result.get('shortcut',{}).get('notice'):
+                self.show_shortcut_notice('桌面捷徑已建立' if result['shortcut']['status']=='created' else '桌面捷徑已備妥','之後可從桌面「'+Path(result['shortcut']['path']).stem+'」開啟，捷徑指向目前程式位置。')
+            elif result.get('shortcut_error'):
+                self.show_shortcut_notice('桌面捷徑尚未建立','可繼續使用程式，或在設定按「建立／修復桌面捷徑」重試。',False)
+            if result.get('cleanup',{}).get('pending_jobs') and not getattr(self,'maintenance_retried',False):
+                self.maintenance_retried=True;self.after(15000,self.start_maintenance)
+        self.after(100,poll)
+
+    def show_shortcut_notice(self,title,message,acknowledge=True):
+        if self.shortcut_notice is not None and self.shortcut_notice.winfo_exists():self.shortcut_notice.destroy()
+        frame=ttk.Frame(self,style='Panel.TFrame',padding=(14,9));self.shortcut_notice=frame
+        frame.pack(fill='x',padx=22,pady=(5,7),before=self.tabs);frame.columnconfigure(0,weight=1)
+        body=ttk.Frame(frame,style='FlatPanel.TFrame');body.grid(row=0,column=0,sticky='ew')
+        ttk.Label(body,text=title,style='Panel.TLabel',foreground=GOLD,font=('Microsoft JhengHei UI',10,'bold')).pack(anchor='w')
+        text=ttk.Label(body,text=message,style='Panel.TLabel',foreground=TEXT,font=('Microsoft JhengHei UI',9),wraplength=600);text.pack(anchor='w',pady=(3,0))
+        def dismiss():
+            if acknowledge:
+                from .shortcut import acknowledge_notice
+                acknowledge_notice(self.client.home,sys.executable)
+            frame.destroy()
+        button=ttk.Button(frame,text='知道了',command=dismiss);button.grid(row=0,column=1,padx=(14,0))
+        def fit(event):
+            width=max(160,event.width-button.winfo_reqwidth()-56)
+            if int(text.cget('wraplength'))!=width:text.configure(wraplength=width)
+        frame.bind('<Configure>',fit)
+        def record_notice():
+            try:atomic_json(self.client.home/'desktop-notice-shown.json',{'version':__version__,'time':time.time(),'mapped':bool(frame.winfo_exists() and frame.winfo_ismapped()),'shortcut_ready':acknowledge})
+            except Exception:pass
+        self.after_idle(record_notice)
 
     def add_scroll_page(self, title, notebook=None):
         notebook = self.tabs if notebook is None else notebook
@@ -597,6 +654,8 @@ class App(tk.Tk):
         row = ttk.Frame(self.settings); row.pack(fill="x")
         ttk.Label(row, text="管理器與更新", style="Section.TLabel").pack(side="left", padx=(0, 18))
         self.button(row, "檢查管理器更新", self.manager_update)
+        self.shortcut_button=self.button(row,"建立／修復桌面捷徑",self.start_maintenance)
+        if not getattr(sys,"frozen",False):self.shortcut_button.state(["disabled"])
         self.button(row, "開啟資料目錄", lambda: os.startfile(self.client.home))
         ttk.Label(self.settings, text="發布來源  ·  " + (self.client.base or "尚未部署"), foreground=MUTED, wraplength=700).pack(anchor="w", pady=(14, 6))
         ttk.Label(self.settings, text="版本清單簽章驗證  ·  下載完整性檢查  ·  安裝前自動備份", foreground=GOLD).pack(anchor="w", pady=(0, 6))

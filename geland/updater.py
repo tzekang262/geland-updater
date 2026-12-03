@@ -44,17 +44,25 @@ def stage(client, target, parent_pid):
         return None
     target = no_links(Path(target).absolute())
     require(target.suffix.lower() == '.exe', '僅免安裝 EXE 可使用一鍵更新')
+    require(not target.is_relative_to(no_links(client.home/'updates')),'請從原程式位置啟動，不可更新暫存或備份執行檔')
     check_exe(target)
     folder = no_links(client.home / 'updates' / uuid.uuid4().hex)
     folder.mkdir(parents=True)
-    candidate = folder / 'candidate.exe'
-    candidate.write_bytes(download(update['url'], client.hosts, update['sha256'], update['size']))
-    check_exe(candidate)
-    helper = folder / 'update-helper.exe'
-    shutil.copyfile(candidate, helper)
     plan = {'schema': 1, 'helper_mode':'candidate', 'current_version':__version__, 'target': str(target), 'parent_pid': parent_pid,
             'old_sha256': file_hash(target), 'envelope': envelope, 'nonce': uuid.uuid4().hex}
     atomic_json(folder / 'plan.json', plan)
+    try:
+        candidate = folder / 'candidate.exe'
+        candidate.write_bytes(download(update['url'], client.hosts, update['sha256'], update['size']))
+        check_exe(candidate)
+        shutil.copyfile(candidate, folder / 'update-helper.exe')
+    except Exception:
+        atomic_json(folder/'stage-failed.json',{'time':time.time()})
+        try:
+            from .update_cleanup import cleanup_updates
+            cleanup_updates(client.home,client.config,target)
+        except Exception:pass
+        raise
     return folder / 'plan.json'
 
 
@@ -165,7 +173,7 @@ def load_plan(path, config, home):
     else:
         require(not plan.get('helper_mode') and newer(update['version']), '更新版本無效或未比目前版本新')
     target = no_links(Path(plan['target']).absolute())
-    require(target.suffix.lower() == '.exe' and target != path.parent / 'update-helper.exe', '更新目標無效')
+    require(target.suffix.lower() == '.exe' and not target.is_relative_to(root), '更新目標無效')
     require(type(plan['parent_pid']) is int and plan['parent_pid'] > 0, '原程式識別碼無效')
     candidate = no_links(path.parent / 'candidate.exe')
     require(candidate.stat().st_size == update['size'] and file_hash(candidate) == update['sha256'], '更新檔驗證失敗')
@@ -207,9 +215,13 @@ def run_helper(path, config, home):
                 try: child.wait(timeout=10)
                 except subprocess.TimeoutExpired: raise SafetyError('新版仍在執行，原版備份已保留，請關閉新版後還原')
         apply_transaction(target, candidate, plan['old_sha256'], update['sha256'], backup, start, healthy, stop)
+        try:atomic_json(Path(path).parent/'completed.json',{'ok':True,'nonce':plan['nonce'],'sha256':update['sha256'],'completed_at':time.time()})
+        except OSError:pass
         atomic_json(result_path, {'ok':True, 'version':update['version'], 'backup':str(backup), 'target':str(target), 'restarted':True})
         return 0
     except Exception as exc:
+        try:atomic_json(Path(path).parent/'failed.json',{'time':time.time()})
+        except Exception:pass
         atomic_json(result_path, {'ok':False, 'message':str(exc), 'target':str(target) if target else ''})
         if parent_exited and target and target.exists():
             try:
