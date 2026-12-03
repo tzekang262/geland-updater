@@ -1,2 +1,2 @@
-// CI 47066038472: installed, launched, reinstalled and uninstalled successfully.
-export const installer={"version": "0.5.4", "size": 19459508, "sha256": "234f97b0e037f4a3e6f9dc85d97a89d27e9bf3ffd4bc886673db76ccc951db07"};
+// CI 47071210994: installer lifecycle passed.
+export const installer={"version": "0.5.5", "size": 19463696, "sha256": "34a7d0db570c693cf3e0734a8e33e9a85391e77c87aeb6676ced66290e3ccc57"};

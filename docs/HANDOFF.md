@@ -1,3 +1,15 @@
+# 2026-12-03 目前正式版0.5.5：縮放卡頓已修正並交付
+
+來源fa33c7cfe09b352e4b457020546cfd65e72813e7，Windows CI47070755125（131 Python／48 Workers），Installer CI47071210994均成功。本機 D:/GPT/漢化/GEland 漢化管理器.exe已原位置更新並重新啟動、nonce+SHA frozen ack通過，桌面指向該入口，記住的最高管理者登入有效，LocalAppData更新目錄只剩1份0.5.4回復備份。EXE SHA a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0。簽章catalog manager_update=0.5.5。
+
+效能瓶頸為Tk9切片圓角背景中心只有5px，Windows需大量GDI平鋪；rounded_theme.py改背景中心256x64、面板256x256，明訂元素width/height=0避免放大按鈕，PhotoImage按列寫入，勾選框/箭頭維持原尺寸。新增layout.LayoutTask合併32ms事件；頁面、卡片與狀態欄跳過相同wraplength，收合note不排版，scrollbar固定12pxgutter避免寬度反覆變化，hero只更新coords。保留現有外觀。tests/test_resize.py含最新尺寸合併、destroy取消、50卡60次原生縮放與回呼錯誤檢查；tests/test_ui.py28項本機通過。相同1卡60次縮放，git舊碼45秒逾時、新碼4.0337秒（無callback errors）。並非手動拖曳幀率或所有電腦保證。未做CUA截圖／人工拖曳觀感檢視。
+
+首次本機驗收腳本曾在old smoke PID已退出後，廣泛關閉固定路徑程序而誤停新版；管理器正確安全還原0.5.4。已修正operator腳本只停止helper啟動前記錄的PID，第二次更新成功。這是驗收腳本錯誤，不是正式manager_update產品流程（產品會先等helper-ready，再自行關閉舊窗）。失敗工作由正常自動維護清除，原備份完整。
+
+安裝檔manager-0.5.5/GElandManager-Setup-0.5.5.exe，SHA34a7d0db570c693cf3e0734a8e33e9a85391e77c87aeb6676ced66290e3ccc57，19463696 bytes。installer/release.json已同步。cloudflare/src/installer-release.js釘選0.5.5，Worker部署db64f55d-438f-4d45-8b3c-3d3bfc0f1935；固定下載入口 /download/installer已完整下載驗證HTTP200與SHA。不要再分享舊0.5.4具版本網址作為最新下載。
+
+證據docs/acceptance-0.5.5.json、fixed-entry-update-0.5.5.json、public-self-update-0.5.5-verification.json。最新 dist/cloud-v0.5.5 與 dist/installer-0.5.5保留；前版dist與本次開發暫存清除。授權/工具及遊戲檔案不動。以下為歷史紀錄。
+
 # 2026-12-03 安裝檔及直接下載已完成
 
 使用者反映「下載連結打不開」，已釐清不是 EXE 啟動失敗。新增繁體中文、per-user、Windows10+ x64 Inno Setup 安裝檔，主程式仍為原已簽章發布0.5.4 SHA f5b660785509f4b7bc5bc2af01ea17495d7934075251450d45ffae1af111dc7e，不重編或擅改已發布內容。安裝檔 SHA 234f97b0e037f4a3e6f9dc85d97a89d27e9bf3ffd4bc886673db76ccc951db07，19459508 bytes，GitHub manager-0.5.4 assets有Setup EXE與獨立SHA256SUMS-Setup.txt；本機 dist/installer-0.5.4保留。

@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-03",
+  "version": "0.5.5",
+  "fixed_entry_updated_in_place": true,
+  "new_frozen_gui_acknowledged": true,
+  "original_entry_backup_verified": true,
+  "official_sha256": "a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0",
+  "desktop_entry_filename_unchanged": true,
+  "operator_closed_only_previously_observed_pids": true
+}

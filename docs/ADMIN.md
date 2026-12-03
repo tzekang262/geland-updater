@@ -1,3 +1,13 @@
+## 2026-12-03 正式版 0.5.5：視窗縮放效能修正
+
+[下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer)。已安裝的管理器可一鍵更新，桌面入口維持相同位置。
+
+修正拖動調整視窗大小時卡頓：圓角背景改用較大的平鋪圖塊、成批建立素材，並保留原本圓角與元件尺寸；縮放事件合併，僅在寬度真的改變時重新換行，捲軸預留固定寬度，標題沿用既有圖形更新位置。收合的備註不反覆重排。
+
+本機相同單版本頁面連續60次程式化縮放，舊版45秒逾時未完成，修正後約4.03秒完成且無Tk回呼錯誤；此為本機壓測數據，不代表所有電腦的拖曳幀率。新增50張版本卡片連續60次縮放與事件暴增回歸。Windows CI 47070755125：131 Python、48 Workers通過；安裝檔CI 47071210994通過安裝、啟動、捷徑、防重複、重裝及解除安裝。正式簽章更新、原位置替換與frozen GUI啟動確認通過，登入及捷徑保留。
+
+新版安裝檔19,463,696 bytes，公開Cloudflare下載HTTP200及SHA驗證通過。證據 docs/acceptance-0.5.5.json。以下為舊版歷史紀錄。
+
 ## Windows 安裝檔（2026-12-03）
 
 [直接下載安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer)。下載後執行 GElandManager-Setup-0.5.4.exe，依畫面安裝即可；不需要先解壓縮。預設安裝到個人 LocalAppData/Programs/GElandManager，建立桌面及開始選單捷徑，完成畫面可直接啟動管理器。一般玩家免登入。

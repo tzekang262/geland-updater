@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-03",
+  "version": "0.5.5",
+  "source_commit": "fa33c7cfe09b352e4b457020546cfd65e72813e7",
+  "ci_run": 47070755125,
+  "python_tests": 131,
+  "workers_tests": 48,
+  "local_ui_tests": 28,
+  "local_one_card_60_resize_comparison": {
+    "before": {
+      "timeout_seconds": 45
+    },
+    "after": {
+      "seconds": 4.033736199955456,
+      "events": 60,
+      "callback_errors": []
+    }
+  },
+  "fifty_card_60_resize_regression_passed": true,
+  "local_callback_errors": [],
+  "official_executable_sha256": "a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0",
+  "in_place_update": {
+    "date": "2026-12-03",
+    "version": "0.5.5",
+    "fixed_entry_updated_in_place": true,
+    "new_frozen_gui_acknowledged": true,
+    "original_entry_backup_verified": true,
+    "official_sha256": "a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0",
+    "desktop_entry_filename_unchanged": true,
+    "operator_closed_only_previously_observed_pids": true
+  },
+  "signed_update": {
+    "date": "2026-12-03",
+    "old_version": "0.5.4",
+    "new_version": "0.5.5",
+    "source_signature_verified": true,
+    "official_download_sha256": "a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer_ci": 47071210994,
+  "installer_lifecycle": {
+    "start_menu": true,
+    "existing_data_preserved": true,
+    "desktop_shortcut_current": true,
+    "version": "0.5.5",
+    "installed_sha256": "a1efcdd59c0b85d77792ef919e9fbafce5a67767341f502ed13fb2ccdaa7ada0",
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "reinstall_no_duplicate": true,
+    "install": true,
+    "frozen_startup": true,
+    "uninstall": true
+  },
+  "public_installer_download": {
+    "status": 200,
+    "final_url_is_cloudflare": true,
+    "sha256": "34a7d0db570c693cf3e0734a8e33e9a85391e77c87aeb6676ced66290e3ccc57",
+    "size": 19463696
+  },
+  "worker_deployment": "db64f55d-438f-4d45-8b3c-3d3bfc0f1935",
+  "desktop_points_to_current_fixed_entry": true,
+  "encrypted_admin_login_valid": true,
+  "manager_backup_count": 1,
+  "existing_install_shortcut_not_recreated": true,
+  "manual_live_drag_visual_review": "not performed; native resize geometry stress and frozen startup verified"
+}
