@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-03",
+  "version": "0.5.4",
+  "fixed_entry_updated_in_place": true,
+  "verified_candidate_helper_ready_before_old_window_closed": true,
+  "new_frozen_gui_acknowledged": true,
+  "original_entry_backup_verified": true,
+  "backup_in_update_data_directory": true,
+  "fixed_entry_filename": "GEland 漢化管理器.exe",
+  "legacy_entry_renamed_without_duplicate": true,
+  "official_sha256": "f5b660785509f4b7bc5bc2af01ea17495d7934075251450d45ffae1af111dc7e"
+}

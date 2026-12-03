@@ -17,3 +17,6 @@ cloudflare/.dev.vars*
 cloudflare/.wrangler/
 
 /GElandManager.exe
+
+# Installed portable entry; binaries are distributed through Releases.
+/GEland 漢化管理器.exe

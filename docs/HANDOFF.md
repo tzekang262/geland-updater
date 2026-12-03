@@ -1,3 +1,15 @@
+# 0.5.4 已完成交接（2026-12-03）
+
+目前正式來源提交 c23e8e94245f4cdbfee4ac16de2b7d331d97278d，Windows CI 47062848653，129 Python／43 Workers 通過。公開更新已簽章指向 manager-0.5.4/GEland.exe，SHA f5b660785509f4b7bc5bc2af01ea17495d7934075251450d45ffae1af111dc7e。本機入口 D:/GPT/漢化/GEland 漢化管理器.exe 已替換並自動重啟；原英文入口已改名，桌面原捷徑原生讀回正確指向中文入口，DPAPI 管理者登入仍有效。
+
+使用者補充：捷徑只首次建立，更新不得指向舊版。ensure_shortcut(initial_only=True) 遇已初始化不重建；設定按鈕明確手動修復。更新保留相同 sys.executable 目標。舊版不覆寫較新註冊入口。首次通知由原生 UI 測試驗證，本機既有安裝本次未重複通知。GitHub 移除中文字資產名稱，玩家首次下載 GElandManager-0.5.4.zip，內只有中文 EXE；自動更新使用 ASCII GEland.exe，同一 SHA。scripts/package_manager_release.py 可從 CI 中文 EXE 重建 ZIP/SHA256SUMS；不要直接將中文檔名當 GitHub 資產網址。configure_manager_release.py 仍驗證固定官方 URL／CI／GitHub digest／frozen smoke。
+
+0.5.3 雲端英文 Windows 暴露 WScript 中文 .lnk 名稱無法讀寫：用 ASCII 暫存名 COM 存取，再 Unicode 檔案操作移到中文名稱；路徑比較使用 samefile，處理短路徑。0.5.3 真實 D 槽入口更新啟動比對失敗又發現 C 槽備份 rollback os.replace 跨磁碟失敗，當場復原 0.5.2 並從公開 catalog 撤回 0.5.3。0.5.4 acknowledge 改為 samefile 加 nonce/SHA，rollback 先 copy 到 target 同磁碟並驗 SHA/fsync，再 replace，原備份保留。新增跨磁碟模擬失敗測試。0.5.4 實際中文入口更新及 frozen ack 已通過。
+
+實測 updates 274942902→17824258 bytes，僅1份原0.5.2備份，candidate/helper=0。正常維護自動移除310406310 bytes（含本次下載），其中0.5.3已手動復原工作因目標變成0.5.4而被安全保護；已獨立驗舊簽章／三份二進位SHA／新版healthy後逐檔清除本次工作，未放寬自動清理規則。docs/recovered-update-cleanup-0.5.4.json 記錄。遊戲原廠及原始備份 SHA unchanged，開發 dist/build/runtime未刪。docs/acceptance-0.5.4.json、public-self-update-0.5.4-verification.json、fixed-entry-update-0.5.4.json 為結果。
+
+目前無此任務待辦。GUI 截圖檢視未執行（computer-use 初始化不可用）；原生 UI、通知映射、捷徑 COM 讀回及實際重啟有證據。下方0.5.3為當時未完成的歷史設計記錄，不代表現在未交付。
+
 # 0.5.3 本次交接（2026-12-03）
 
 使用者授權將玩家更新快取改為成功啟動後自動清理，只留最近一份可回復管理器備份；遊戲原廠備份不動。玩家首次正常啟動免安裝 EXE 自動建立桌面捷徑並通知。設定提供建立／修復桌面捷徑。
