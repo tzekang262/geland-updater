@@ -1,0 +1,41 @@
+name: Build and verify Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['installer/**', 'scripts/verify_installer.ps1', '.github/workflows/installer.yml']
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified public executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $manifest = Get-Content installer/release.json -Raw | ConvertFrom-Json
+          New-Item -ItemType Directory -Path dist/installer-input -Force | Out-Null
+          gh release download $manifest.tag --repo tzekang262/geland-updater --pattern $manifest.asset --dir dist/installer-input
+          if ($LASTEXITCODE -ne 0) { throw 'Official download failed' }
+          $binary = Join-Path (Resolve-Path dist/installer-input) $manifest.asset
+          if ((Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant() -ne $manifest.sha256) { throw 'Official binary SHA mismatch' }
+      - name: Build Traditional Chinese per-user installer
+        run: |
+          $compiler = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) { choco install innosetup --no-progress -y; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
+          $manifest = Get-Content installer/release.json -Raw | ConvertFrom-Json
+          $binary = Join-Path (Resolve-Path dist/installer-input) $manifest.asset
+          & $compiler "/DAppVersion=$($manifest.version)" "/DBinaryPath=$binary" installer/GElandManager.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - name: Verify install, shortcuts, startup, reinstall and uninstall
+        run: ./scripts/verify_installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GElandManager-Windows-Installer
+          path: |
+            dist/installer/*.exe
+            dist/installer/verification.json
+            dist/installer/SHA256SUMS-Setup.txt
+          retention-days: 30
