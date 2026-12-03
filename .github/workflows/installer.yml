@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['installer/**', 'scripts/verify_installer.ps1', '.github/workflows/installer.yml']
+    paths: ['installer/**', 'scripts/verify_installer.ps1', 'scripts/read_shortcut.py', '.github/workflows/installer.yml']
 permissions:
   contents: read
 jobs:

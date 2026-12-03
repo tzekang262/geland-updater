@@ -18,15 +18,11 @@ Install-Manager
 $exe = Join-Path $target 'GEland 漢化管理器.exe'
 if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $manifest.sha256) { throw 'Installed binary differs' }
 if (!(Test-Path -LiteralPath $shortcut)) { throw 'Desktop shortcut missing' }
-# WScript on English Windows cannot reliably open a Chinese .lnk filename.
-$readback = Join-Path $env:TEMP ('geland-link-'+[Guid]::NewGuid().ToString('N')+'.lnk')
-Copy-Item -LiteralPath $shortcut -Destination $readback
-try {
-  $shell = New-Object -ComObject WScript.Shell
-  $link = $shell.CreateShortcut($readback)
-  python -c "import os,sys; sys.exit(0 if os.path.samefile(sys.argv[1],sys.argv[2]) and os.path.samefile(sys.argv[3],sys.argv[4]) else 1)" $link.TargetPath $exe $link.WorkingDirectory $target
-  if ($LASTEXITCODE -ne 0) { throw "Desktop shortcut points elsewhere: $($link.TargetPath) / $($link.WorkingDirectory)" }
-} finally { Remove-Item -LiteralPath $readback }
+$readback = python scripts/read_shortcut.py $shortcut
+if ($LASTEXITCODE -ne 0) { throw 'Native Unicode shortcut read failed' }
+$link = $readback | ConvertFrom-Json
+python -c "import os,sys; sys.exit(0 if os.path.samefile(sys.argv[1],sys.argv[2]) and os.path.samefile(sys.argv[3],sys.argv[4]) else 1)" $link.target $exe $link.working $target
+if ($LASTEXITCODE -ne 0) { throw "Desktop shortcut points elsewhere: $($link.target) / $($link.working)" }
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'GEland\GEland 漢化管理器.lnk'
 if (!(Test-Path -LiteralPath $menu)) { throw 'Start menu shortcut missing' }
 $smoke = Join-Path (Resolve-Path dist/installer) 'installed-startup.json'
