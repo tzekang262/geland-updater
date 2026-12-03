@@ -4,7 +4,7 @@ import re
 from .core import detect_build
 
 
-def publication_defaults(cat,user,path='',imported_version=None):
+def publication_defaults(cat,user,path='',imported_version=None,reserved_ids=()):
     releases=[r for r in cat.get('releases',[]) if not r.get('withdrawn')]
     base=max(releases,key=lambda r:(r.get('published_at',0),r['id'])) if releases else None
     versions=[v for v in cat.get('versions',[]) if base and v['id'] in base['components'].values()]
@@ -16,5 +16,6 @@ def publication_defaults(cat,user,path='',imported_version=None):
     compatibility=next(iter(group)) if len(group)==1 else 'GEland-'+next(iter(builds)) if len(builds)==1 else ''
     today=datetime.now().strftime('%Y%m%d')
     prefix=today+'GEland' if user.get('admin') else today+'author'
-    numbers=[int(r['id'][len(prefix):]) for r in cat.get('releases',[]) if re.fullmatch(re.escape(prefix)+r'\d+',r['id'])]
+    ids={r['id'] for r in cat.get('releases',[])}|set(reserved_ids)
+    numbers=[int(rid[len(prefix):]) for rid in ids if re.fullmatch(re.escape(prefix)+r'\d+',rid)]
     return {'id':imported_version or prefix+str(max(numbers,default=0)+1),'base':base['id'] if base else '', 'game_builds':','.join(sorted(builds)), 'compatibility':compatibility}

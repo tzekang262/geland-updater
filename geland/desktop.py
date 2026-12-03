@@ -803,7 +803,7 @@ class App(tk.Tk):
     def apply_publication_defaults(self,imported_version=None):
         if not self.cat or not hasattr(self,'pub_vars'):return
         from .publishing_defaults import publication_defaults
-        defaults=publication_defaults(self.cat,self.user or {},self.path_var.get(),imported_version)
+        defaults=publication_defaults(self.cat,self.user or {},self.path_var.get(),imported_version,reserved_ids=[p["id"] for p in self.publications])
         for key,value in defaults.items():
             if not self.pub_vars[key].get() or key=='id' and imported_version:self.pub_vars[key].set(value)
         self.pub_auto_label.configure(text="遊戲版本："+(self.pub_vars['game_builds'].get() or "尚未登錄，完成遊戲版本設定後即可發布")+"  ·  未更新元件自動沿用相容版本")

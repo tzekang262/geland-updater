@@ -17,3 +17,8 @@ class DailyPublishingTests(unittest.TestCase):
   updated=merge_tool(tools,value,'market')
   self.assertEqual(updated[0]['id'],'other');self.assertEqual(tools[0]['name'],'Market')
   with self.assertRaises(SafetyError):merge_tool(tools,value)
+
+ def test_deleted_release_number_is_not_reused(self):
+  first=publication_defaults(self.catalog(),{'admin':True})['id']
+  second=publication_defaults(self.catalog(),{'admin':True},reserved_ids=[first])['id']
+  self.assertNotEqual(first,second);self.assertTrue(second.endswith('2'))
