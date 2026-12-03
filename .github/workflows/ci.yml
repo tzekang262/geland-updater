@@ -45,6 +45,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: gh release create "$GITHUB_REF_NAME" dist/GEland 漢化管理器.exe dist/SHA256SUMS.txt --prerelease --title "GEland Manager $GITHUB_REF_NAME" --notes "Development build. See README and test status before using with a live game."
+        run: gh release create "$GITHUB_REF_NAME" "dist/GEland 漢化管理器.exe" dist/SHA256SUMS.txt --prerelease --title "GEland Manager $GITHUB_REF_NAME" --notes "Development build. See README and test status before using with a live game."
     permissions:
       contents: write
