@@ -12,11 +12,15 @@ class ShortcutTests(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
   self.home=self.root/'data';self.home.mkdir();self.desktop=self.root/'desktop';self.desktop.mkdir()
   self.exe=self.root/'GElandManager.exe';self.exe.write_bytes(b'MZ')
+ def details(self,path):
+  env={**os.environ,'GE_TEST_LINK':str(path)}
+  result=subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'),'-NoProfile','-NonInteractive','-Command',"[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding;$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:GE_TEST_LINK);@{target=$l.TargetPath;working=$l.WorkingDirectory;args_length=$l.Arguments.Length}|ConvertTo-Json -Compress"],env=env,capture_output=True,text=True,encoding='utf-8',creationflags=subprocess.CREATE_NO_WINDOW)
+  return result.stdout or result.stderr
  def test_real_shortcut_is_created_once_and_notice_is_acknowledged(self):
   first=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
   self.assertEqual(first['status'],'created');self.assertTrue(first['notice']);self.assertTrue(Path(first['path']).is_file())
   digest=file_hash(first['path']);second=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
-  self.assertEqual(second['status'],'exists');self.assertEqual(digest,file_hash(second['path']))
+  self.assertEqual(second['status'],'exists',self.details(first['path']));self.assertEqual(digest,file_hash(second['path']))
   acknowledge_notice(self.home,self.exe)
   self.assertFalse(ensure_shortcut(self.exe,self.home,'1.0.1',self.desktop)['notice'])
   self.assertEqual(len(list(self.desktop.glob('*.lnk'))),1)
@@ -27,8 +31,10 @@ class ShortcutTests(unittest.TestCase):
   self.assertEqual(result['status'],'newer_registered');self.assertEqual(file_hash(first['path']),digest)
  def test_unrelated_same_name_shortcut_is_preserved(self):
   link=self.desktop/(NAME+'.lnk')
-  env={**os.environ,'GE_TEST_LINK':str(link),'GE_TEST_TARGET':str(Path(os.environ['SystemRoot'])/'System32/notepad.exe')}
-  subprocess.run(['powershell','-NoProfile','-NonInteractive','-Command',"$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:GE_TEST_LINK);$l.TargetPath=$env:GE_TEST_TARGET;$l.Save()"],env=env,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+  unrelated=self.root/'unrelated.exe';unrelated.write_bytes(b'MZ')
+  env={**os.environ,'GE_TEST_LINK':str(link),'GE_TEST_TARGET':str(unrelated)}
+  result=subprocess.run([str(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'),'-NoProfile','-NonInteractive','-Command',"$s=New-Object -ComObject WScript.Shell;$l=$s.CreateShortcut($env:GE_TEST_LINK);$l.TargetPath=$env:GE_TEST_TARGET;$l.Save()"],env=env,capture_output=True,text=True,encoding='utf-8',creationflags=subprocess.CREATE_NO_WINDOW)
+  self.assertEqual(result.returncode,0,result.stderr)
   digest=file_hash(link);result=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
   self.assertNotEqual(Path(result['path']),link);self.assertEqual(file_hash(link),digest)
 
@@ -36,6 +42,6 @@ class ShortcutTests(unittest.TestCase):
   first=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
   relocated=self.root/'new/GElandManager.exe';relocated.parent.mkdir();relocated.write_bytes(b'MZ')
   result=ensure_shortcut(relocated,self.home,'2.0.0',self.desktop)
-  self.assertEqual(result['path'],first['path']);self.assertEqual(result['target'],str(relocated))
+  self.assertEqual(result['path'],first['path'],self.details(first['path']));self.assertEqual(result['target'],str(relocated))
   self.assertEqual(ensure_shortcut(relocated,self.home,'2.0.0',self.desktop)['status'],'exists')
   self.assertEqual(len(list(self.desktop.glob('*.lnk'))),1)

@@ -30,50 +30,69 @@ def ensure_shortcut(executable,home,version,desktop=None):
     desktop=(Path(desktop).absolute() if desktop else desktop_directory()).resolve();desktop.mkdir(parents=True,exist_ok=True)
     temp=desktop/('.GElandManager-link-'+uuid.uuid4().hex+'.lnk')
     require(not temp.exists(),'捷徑暫存名稱衝突')
-    script=r'''
+    powershell=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32/WindowsPowerShell/v1.0/powershell.exe'
+    env={**os.environ,'GELAND_SC_TARGET':str(executable),'GELAND_SC_DESKTOP':str(desktop),'GELAND_SC_TEMP':str(temp),'GELAND_SC_NAME':NAME,'GELAND_SC_DESCRIPTION':'GEland 漢化管理器：桌面快速啟動'}
+    def run(script):
+        result=subprocess.run([str(powershell),'-NoProfile','-NonInteractive','-Command',script],env=env,capture_output=True,text=True,encoding='utf-8-sig',timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        require(result.returncode==0,'無法建立桌面捷徑，請於設定重試')
+        return json.loads(result.stdout)
+    def same(first,second):
+        if not first or not second:return False
+        first=os.path.expandvars(os.fspath(first).strip(chr(34)));second=os.path.expandvars(os.fspath(second).strip(chr(34)))
+        try:return os.path.samefile(first,second)
+        except OSError:return os.path.normcase(os.path.abspath(first))==os.path.normcase(os.path.abspath(second))
+    read_script=r"""
 [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding
 $ErrorActionPreference='Stop'
 $shell=New-Object -ComObject WScript.Shell
-$target=$env:GELAND_SC_TARGET
-$desktop=$env:GELAND_SC_DESKTOP
-$chosen=$null;$unchanged=$false
+$entries=@();$free=$null
 for($i=0;$i -lt 100;$i++){
- $name=$env:GELAND_SC_NAME
- if($i -gt 0){$name+=' ('+$i+')'}
- $candidate=[IO.Path]::Combine($desktop,$name+'.lnk')
- if(!(Test-Path -LiteralPath $candidate)){$chosen=$candidate;break}
- $old=$shell.CreateShortcut($candidate)
- if($old.TargetPath -eq $target){$chosen=$candidate;$unchanged=(!$old.Arguments -and $old.WorkingDirectory -eq [IO.Path]::GetDirectoryName($target));break}
- if(($env:GELAND_SC_PREVIOUS -and $old.TargetPath -eq $env:GELAND_SC_PREVIOUS) -or [IO.Path]::GetFileName($old.TargetPath) -match '^GElandManager(?: \(\d+\))?\.exe$'){$chosen=$candidate;break}
+ $name=$env:GELAND_SC_NAME;if($i -gt 0){$name+=' ('+$i+')'}
+ $path=[IO.Path]::Combine($env:GELAND_SC_DESKTOP,$name+'.lnk')
+ if(!(Test-Path -LiteralPath $path)){$free=$path;break}
+ try{$old=$shell.CreateShortcut($path);$entries+=@{path=$path;target=$old.TargetPath;working=$old.WorkingDirectory;has_args=[bool]$old.Arguments}}
+ catch{$entries+=@{path=$path;target='';working='';has_args=$true}}
 }
-if(!$chosen){throw 'No available shortcut name'}
-if(!$unchanged){
- $link=$shell.CreateShortcut($env:GELAND_SC_TEMP)
- $link.TargetPath=$target
- $link.WorkingDirectory=[IO.Path]::GetDirectoryName($target)
- $link.IconLocation=$target+',0'
- $link.Description=$env:GELAND_SC_DESCRIPTION
- $link.Save()
- $base=[IO.Path]::GetFullPath($desktop)
- if([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($chosen)) -ne $base -or [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($env:GELAND_SC_TEMP)) -ne $base){throw 'Shortcut escaped Desktop'}
- if([IO.File]::Exists($chosen)){[IO.File]::Replace($env:GELAND_SC_TEMP,$chosen,[NullString]::Value)}
- else{[IO.File]::Move($env:GELAND_SC_TEMP,$chosen)}
-}
-@{path=$chosen;unchanged=$unchanged}|ConvertTo-Json -Compress
-'''
-    powershell=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32/WindowsPowerShell/v1.0/powershell.exe'
-    env={**os.environ,'GELAND_SC_TARGET':str(executable),'GELAND_SC_DESKTOP':str(desktop),'GELAND_SC_TEMP':str(temp),'GELAND_SC_NAME':NAME,'GELAND_SC_PREVIOUS':previous.get('target',''),'GELAND_SC_DESCRIPTION':'GEland 漢化管理器：桌面快速啟動'}
+@{entries=$entries;free=$free}|ConvertTo-Json -Depth 4 -Compress
+"""
     try:
-        result=subprocess.run([str(powershell),'-NoProfile','-NonInteractive','-Command',script],env=env,capture_output=True,text=True,encoding='utf-8-sig',timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        require(result.returncode==0,'無法建立桌面捷徑，請於設定重試')
-        details=json.loads(result.stdout);link=Path(details['path']).absolute()
-        require(link.parent.resolve()==desktop and link.suffix.lower()=='.lnk','捷徑位置無效')
+        listing=run(read_script);chosen=None;unchanged=False
+        for entry in listing['entries']:
+            if same(entry['target'],executable):
+                chosen=entry['path'];unchanged=not entry['has_args'] and same(entry['working'],executable.parent);break
+            related=same(entry['target'],previous.get('target'))
+            if entry['target']:
+                try:name=Path(entry['target']).resolve().name
+                except OSError:name=Path(entry['target']).name
+                import re
+                related=related or bool(re.fullmatch(r'GElandManager(?: \(\d+\))?\.exe',name,re.IGNORECASE))
+            if related:chosen=entry['path'];break
+        chosen=chosen or listing['free'];require(chosen,'桌面沒有可用的捷徑名稱')
+        link=Path(chosen).absolute();require(link.parent.resolve()==desktop and link.suffix.lower()=='.lnk','捷徑位置無效')
+        if not unchanged:
+            env['GELAND_SC_LINK']=str(link)
+            run(r"""
+[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding
+$ErrorActionPreference='Stop'
+$shell=New-Object -ComObject WScript.Shell
+$link=$shell.CreateShortcut($env:GELAND_SC_TEMP)
+$link.TargetPath=$env:GELAND_SC_TARGET
+$link.WorkingDirectory=[IO.Path]::GetDirectoryName($env:GELAND_SC_TARGET)
+$link.IconLocation=$env:GELAND_SC_TARGET+',0'
+$link.Description=$env:GELAND_SC_DESCRIPTION
+$link.Save()
+$base=[IO.Path]::GetFullPath($env:GELAND_SC_DESKTOP)
+if([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($env:GELAND_SC_LINK)) -ne $base -or [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($env:GELAND_SC_TEMP)) -ne $base){throw 'Shortcut escaped Desktop'}
+if([IO.File]::Exists($env:GELAND_SC_LINK)){[IO.File]::Replace($env:GELAND_SC_TEMP,$env:GELAND_SC_LINK,[NullString]::Value)}
+else{[IO.File]::Move($env:GELAND_SC_TEMP,$env:GELAND_SC_LINK)}
+@{ok=$true}|ConvertTo-Json -Compress
+""")
         require(link.is_file(),'捷徑尚未寫入完成')
-        same=previous.get('target')==str(executable) and previous.get('path')==str(link)
-        notified=bool(same and previous.get('notified'))
+        same_registration=same(previous.get('target'),executable) and same(previous.get('path'),link)
+        notified=bool(same_registration and previous.get('notified'))
         state={'schema':1,'version':version,'target':str(executable),'path':str(link),'notified':notified}
         atomic_json(state_path,state)
-        return {'status':'exists' if details['unchanged'] else 'created','notice':not notified,**state}
+        return {'status':'exists' if unchanged else 'created','notice':not notified,**state}
     finally:
         if temp.exists():temp.unlink()
 
