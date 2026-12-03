@@ -1,3 +1,7 @@
+# 2026-12-03 專案資料夾已整理
+
+依使用者要求直接刪除不需要的開發產物，回收 2,420,414,522 bytes。只保留 dist/cloud-v0.5.4，目前固定中文入口原位置未搬動、SHA未變。runtime 僅留 production（授權設定）、github-cli、tools/gh.exe、original-inspection、最新版 smoke JSON；舊一次性腳本與測試副本已刪，請不要再依舊交接內 runtime 暫存路徑找檔案。正式原始碼、tests/scripts、packages 原始漢化包及遊戲實際目錄不變。舊版二進位可從 GitHub Releases 取得；目前程式回復備份仍在 LocalAppData。docs/PROJECT_LAYOUT.md 是目錄用途，docs/project-cleanup-20261203.json 是清理清單。
+
 # 0.5.4 已完成交接（2026-12-03）
 
 目前正式來源提交 c23e8e94245f4cdbfee4ac16de2b7d331d97278d，Windows CI 47062848653，129 Python／43 Workers 通過。公開更新已簽章指向 manager-0.5.4/GEland.exe，SHA f5b660785509f4b7bc5bc2af01ea17495d7934075251450d45ffae1af111dc7e。本機入口 D:/GPT/漢化/GEland 漢化管理器.exe 已替換並自動重啟；原英文入口已改名，桌面原捷徑原生讀回正確指向中文入口，DPAPI 管理者登入仍有效。
