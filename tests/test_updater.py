@@ -96,3 +96,15 @@ class UpdateTests(unittest.TestCase):
         ready=[]
         with self.assertRaises(SafetyError):wait_parent(os.getpid(),Path('C:/not-the-manager.exe'),timeout=1,on_ready=lambda:ready.append(True))
         self.assertEqual(ready,[])
+
+    def test_rollback_copies_backup_to_target_volume_and_preserves_backup(self):
+        import geland.updater as updater
+        real=updater.replace_retry
+        def replace(source,target,*args):
+            if source==self.backup:raise OSError('cross-volume rename forbidden')
+            self.assertEqual(source.parent,target.parent)
+            return real(source,target,*args)
+        with patch('geland.updater.replace_retry',side_effect=replace):
+            with self.assertRaises(SafetyError):self.apply(False)
+        self.assertEqual(self.target.read_bytes(),b'original')
+        self.assertEqual(self.backup.read_bytes(),b'original')

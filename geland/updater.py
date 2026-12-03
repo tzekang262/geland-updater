@@ -151,7 +151,13 @@ def apply_transaction(target, candidate, old_hash, new_hash, backup, start, heal
         if saved:
             # Restore via atomic replacement; the preserved old file remains
             # intact if another process prevents rollback.
-            replace_retry(backup, target)
+            restore=no_links(target.with_name(target.name+'.restore-'+uuid.uuid4().hex))
+            try:
+                shutil.copyfile(backup,restore)
+                require(file_hash(restore)==old_hash,'原程式還原暫存驗證失敗')
+                with open(restore,'r+b') as restored:os.fsync(restored.fileno())
+                replace_retry(restore,target)
+            finally:restore.unlink(missing_ok=True)
         raise
     finally:
         local.unlink(missing_ok=True)
@@ -238,7 +244,7 @@ def acknowledge(path, nonce, home):
     root = no_links(Path(home).absolute() / 'updates')
     require(path.name == 'plan.json' and path.parent.parent == root, '更新確認路徑無效')
     plan = json.loads(path.read_text('utf-8'))
-    require(plan['nonce'] == nonce and Path(plan['target']).absolute() == Path(sys.executable).absolute(), '更新確認不符')
+    require(plan['nonce'] == nonce and os.path.samefile(plan['target'],sys.executable), '更新確認不符')
     metadata = plan['envelope']['payload']['manager_update']
     require(version_key(metadata['version']) == version_key(__version__), '新版內建版本與發布版本不符')
     expected = metadata['sha256']

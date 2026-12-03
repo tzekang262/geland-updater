@@ -10,7 +10,7 @@ from .core import atomic_json,canonical,file_hash,no_links,read_json,require
 from .updater import version_key
 
 BINS={'candidate.exe','update-helper.exe','previous.exe'}
-META={'plan.json','started.json','helper-ready.json','completed.json','stage-failed.json','failed.json'}
+META={'plan.json','started.json','helper-ready.json','completed.json','stage-failed.json','failed.json','startup-failed.json'}
 
 @contextlib.contextmanager
 def cleanup_lock(root):

@@ -21,13 +21,13 @@ def main():
  require(run['conclusion']=='success' and run['head_sha']==a.commit,'CI provenance failed')
  require(release['draft'] is False and release['tag_name']=='manager-'+version,'Release is not public')
  require(release['author']['login'] in ('tzekang262','github-actions[bot]'),'Release publisher is not approved')
- asset=next(x for x in release['assets'] if x['name']=='GEland 漢化管理器.exe')
+ asset=next(x for x in release['assets'] if x['name']=='GEland.exe')
  binary=a.binary;digest=file_hash(binary)
  require(asset['digest']=='sha256:'+digest and asset['size']==binary.stat().st_size,'GitHub asset digest differs from verified CI artifact')
  smoke=json.loads(a.smoke.read_text('utf-8'))
  require(smoke['version']==version and smoke['frozen'] and smoke['production_api_configured'],'Frozen startup verification failed')
  from urllib.parse import quote
- expected='https://github.com/tzekang262/geland-updater/releases/download/manager-'+version+'/'+quote('GEland 漢化管理器.exe')
+ expected='https://github.com/tzekang262/geland-updater/releases/download/manager-'+version+'/'+quote('GEland.exe')
  require(asset['browser_download_url']==expected,'Asset URL is not the fixed official source')
  update={'version':version,'sha256':digest,'size':asset['size'],'url':expected}
  def sql(*args):

@@ -1183,6 +1183,7 @@ def main():
                 acknowledge(sys.argv[2], sys.argv[3], app.client.home)
                 app.status.set("程式本體更新完成。")
             except Exception as exc:
+                atomic_json(Path(sys.argv[2]).parent/"startup-failed.json",{"message":str(exc)})
                 app.status.set("更新啟動驗證失敗：" + str(exc))
                 app.destroy()
         app.after(100, ready); app.mainloop()
