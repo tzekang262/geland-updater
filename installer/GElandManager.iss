@@ -50,3 +50,32 @@ Name: "{autoprograms}\GEland\GEland 漢化管理器"; Filename: "{app}\GEland �
 
 [Run]
 Filename: "{app}\GEland 漢化管理器.exe"; Description: "啟動 GEland 漢化管理器"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function JsonQuote(Value: String): String;
+var I: Integer; C: Char;
+begin
+  Result := '"';
+  for I := 1 to Length(Value) do begin
+    C := Value[I];
+    if C = '\' then Result := Result + '\\'
+    else if C = '"' then Result := Result + '\"'
+    else if (Ord(C) < 32) or (Ord(C) > 126) then Result := Result + '\u' + Format('%.4x', [Ord(C)])
+    else Result := Result + C;
+  end;
+  Result := Result + '"';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var Folder, State: String;
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('desktopicon') then begin
+    Folder := ExpandConstant('{localappdata}\GElandManager');
+    ForceDirectories(Folder);
+    State := '{"schema":1,"version":"{#AppVersion}","target":' +
+      JsonQuote(ExpandConstant('{app}\GEland 漢化管理器.exe')) + ',"path":' +
+      JsonQuote(ExpandConstant('{autodesktop}\GEland 漢化管理器.lnk')) + ',"notified":true}';
+    if not SaveStringToFile(Folder + '\desktop-shortcut.json', State, False) then
+      Log('Desktop registration could not be saved; player data is preserved');
+  end;
+end;

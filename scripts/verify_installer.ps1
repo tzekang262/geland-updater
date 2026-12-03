@@ -30,6 +30,22 @@ $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test',"`"$smoke`"") -
 if ($p.ExitCode -ne 0 -or !(Test-Path -LiteralPath $smoke)) { throw 'Installed executable failed to start' }
 $started = Get-Content -LiteralPath $smoke -Raw | ConvertFrom-Json
 if ($started.version -ne $manifest.version -or !$started.frozen -or !$started.production_api_configured) { throw 'Installed executable configuration differs' }
+$registration = Get-Content -LiteralPath (Join-Path $data 'desktop-shortcut.json') -Raw | ConvertFrom-Json
+if ($registration.target -ne $exe -or !$registration.notified) { throw 'Installer did not register the current desktop entry' }
+$normal = Start-Process -FilePath $exe -PassThru
+try {
+  $maintenance = Join-Path $data 'maintenance-last.json'
+  $deadline = (Get-Date).AddSeconds(40)
+  while (!(Test-Path -LiteralPath $maintenance) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  if (!(Test-Path -LiteralPath $maintenance)) { throw 'Installed first launch did not finish maintenance' }
+  $result = Get-Content -LiteralPath $maintenance -Raw | ConvertFrom-Json
+  if ($result.shortcut.status -ne 'already_initialized') { throw 'First launch unexpectedly recreated desktop shortcut' }
+  if ((Get-ChildItem -LiteralPath $desktop -Filter 'GEland *.lnk').Count -ne 1) { throw 'First launch duplicated desktop shortcut' }
+} finally {
+  # Only the installed QA executable is stopped, including its frozen child.
+  Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $exe } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  $normal.WaitForExit(10000) | Out-Null
+}
 Install-Manager
 if ((Get-ChildItem -LiteralPath $target -Filter 'GEland*.exe').Count -ne 1) { throw 'Reinstall accumulated executable copies' }
 $uninstaller = Join-Path $target 'unins000.exe'
@@ -39,7 +55,7 @@ $deadline = (Get-Date).AddSeconds(20)
 while ((Test-Path -LiteralPath $exe) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 if ((Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $menu)) { throw 'Uninstall left program or shortcuts' }
 if (!(Test-Path -LiteralPath $sentinel)) { throw 'Uninstall deleted existing player data' }
-$report = @{version=$manifest.version; install=$true; desktop_shortcut_current=$true; start_menu=$true; frozen_startup=$true; reinstall_no_duplicate=$true; uninstall=$true; existing_data_preserved=$true; installed_sha256=$manifest.sha256}
+$report = @{version=$manifest.version; install=$true; desktop_shortcut_current=$true; start_menu=$true; frozen_startup=$true; normal_first_launch_no_duplicate_shortcut=$true; reinstall_no_duplicate=$true; uninstall=$true; existing_data_preserved=$true; installed_sha256=$manifest.sha256}
 $report | ConvertTo-Json | Set-Content dist/installer/verification.json -Encoding utf8
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $([IO.Path]::GetFileName($setup))" | Set-Content dist/installer/SHA256SUMS-Setup.txt -Encoding ascii
