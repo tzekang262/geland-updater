@@ -1,3 +1,5 @@
+0.5.0 正式驗收完成：CI 47050384052，source 2416897fe908df71abe6a141bc54a6174124c196，Worker 72f1cd22-f378-4bd3-898b-073be928014a。manager-0.5.0 已發布並 pin；正式 SHA c828739fb20934712fc4397b994f071cd8b01d9ace46c88f0861df1fe8d0c097。0.4.2→0.5.0 candidate helper 隔離副本驗收後，再對真正固定桌面入口執行同一驗簽助手流程；助手 ready 後才停止舊 GEland 程序，真正新 frozen GUI ack、備份及原位置 SHA 皆通過，桌面捷徑未改。現有加密登入仍有效，/me 確認管理者。未實際刪除正式 QA 版本，供使用者自行確認刪除。最終補上 reserved_ids，避免已刪除版本號被自動預設重用；最終 CI 112 Python 與43 Workers。證據 acceptance-0.5.0.json、fixed-entry-update-0.5.0.json、public-self-update-0.5.0-verification.json。
+
 # 0.5.0 本次交接（2026-12-03）
 
 使用者新增：待安裝元件有獨立底色，位置在設定區下方、版本列表上方；版本增加不得把元件區向下推。玩家版本卡片不再以圓點選整包，改展開檔案逐一勾選／多檔全選，再按安裝。購物清單按 CID 保留單一 VID，改選同檔名會取代並提示；切換瀏覽版本或作者不清空清單。卡片分別標示目前本機完整／部分安裝、已選 N 項，收合仍可見。
