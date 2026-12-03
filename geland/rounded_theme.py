@@ -81,7 +81,7 @@ def install(root, style):
     style.element_create('GE.Check','image',unchecked,('disabled','selected',selected_disabled),('disabled',check_disabled),('selected',checked),sticky='')
     style.layout('TCheckbutton',[('Checkbutton.padding',{'sticky':'nswe','children':[('GE.Check',{'side':'left','sticky':''}),('Checkbutton.label',{'side':'left','sticky':'w'})]})])
     style.configure('TCheckbutton',padding=(2,5),indicatormargin=(0,0,9,0))
-    style.configure('Panel.TCheckbutton',background='#1a2029',foreground='#e9e3d7',font=('Microsoft JhengHei UI',9),wraplength=300)
+    style.configure('Panel.TCheckbutton',background='#1a2029',foreground='#e9e3d7',font=('Microsoft JhengHei UI',9),wraplength=260)
     style.map('Panel.TCheckbutton',background=[('active','#1a2029'),('!active','#1a2029')],foreground=[('disabled','#aca99f'),('!disabled','#e9e3d7')])
     # Replace the raised notebook tabs, including inner management tabs.
     tab=rounded('tab','#171e27','#171e27',7)

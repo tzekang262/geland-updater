@@ -62,6 +62,7 @@ class ReleaseCard(ttk.Frame):
         self.selection_badge=ttk.Label(self,style='Panel.TLabel',foreground='#d1b579',font=('Microsoft JhengHei UI',9,'bold'))
         self.selection_badge.pack(anchor='e',pady=(3,0))
         self.file_body=ttk.Frame(self,style='FlatPanel.TFrame')
+        ttk.Label(self.file_body,text='可安裝檔案',style='Panel.TLabel',foreground='#d1b579',font=('Microsoft JhengHei UI',10,'bold')).pack(anchor='w',pady=(9,3))
         self.file_variables=[];self.file_widgets=[]
         versions={v['id']:v for v in catalog['versions']}
         for cid,vid in self.release.get('components',{}).items():
@@ -74,7 +75,9 @@ class ReleaseCard(ttk.Frame):
             checkbox.pack(anchor='w',fill='x',pady=(7,3))
             if not component.get('publish_enabled',True) or version.get('withdrawn'):checkbox.state(['disabled'])
             self.file_variables.append((cid,vid,var));self.file_widgets.append(checkbox)
-        self.files_toggle=ttk.Button(self.actions,text=f'檔案（{len(self.file_variables)}） ▾',style='Quiet.TButton',command=self.toggle_files)
+        self.toggle.pack_forget()
+        self.note_heading=ttk.Label(self, text='更新備註',style='Panel.TLabel',foreground='#d1b579',font=('Microsoft JhengHei UI',10,'bold'))
+        self.files_toggle=ttk.Button(self.actions,text=f'檔案與備註（{len(self.file_variables)}） ▾',style='Quiet.TButton',command=self.toggle_files)
         self.files_toggle.pack(side='left')
         available=[entry for entry,widget in zip(self.file_variables,self.file_widgets) if not widget.instate(['disabled'])]
         if len(available)>1:
@@ -82,5 +85,10 @@ class ReleaseCard(ttk.Frame):
             self.select_all.pack(side='left',padx=(8,0))
 
     def toggle_files(self):
-        if self.file_body.winfo_manager():self.file_body.pack_forget();self.files_toggle.configure(text=f'檔案（{len(self.file_variables)}） ▾')
-        else:self.file_body.pack(fill='x',pady=(6,0));self.files_toggle.configure(text='收合檔案 ▴')
+        if self.file_body.winfo_manager():
+            self.file_body.pack_forget();self.note_heading.pack_forget();self.note.pack_forget()
+            self.files_toggle.configure(text=f'檔案與備註（{len(self.file_variables)}） ▾')
+        else:
+            self.file_body.pack(fill='x',pady=(4,0))
+            self.note_heading.pack(anchor='w',pady=(13,3));self.note.pack(fill='x',pady=(0,3))
+            self.files_toggle.configure(text='收合內容 ▴')

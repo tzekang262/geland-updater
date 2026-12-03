@@ -23,24 +23,29 @@ class UITests(Fixture):
         self.app.cat = self.cat
         self.app.render_releases()
 
-    def test_three_player_menu_entries_and_component_defaults(self):
+    def test_three_player_menu_entries_and_empty_pending_list(self):
         self.assertEqual([self.app.tabs.tab(t, 'text') for t in self.app.tabs.tabs()], ['漢化管理', '其他工具', '設定'])
-        self.assertTrue(all(v.get() for v in self.app.component_vars.values()))
+        self.assertEqual(self.app.install_choices,{})
+        self.assertEqual(self.app.component_vars,{})
+        self.assertTrue(self.app.install_button.instate(["disabled"]))
 
     def test_unmade_map_is_unselected_and_has_no_target(self):
         self.app.cat["components"]["map"].update(publish_enabled=False, unavailable_reason="本版尚未製作")
-        self.app.render_components()
-        self.assertFalse(self.app.component_vars["map"].get())
-        self.assertEqual(self.app.version_ids["map"], {})
-        self.assertEqual(self.app.override_vars["map"].get(), "")
-        self.assertTrue(self.app.component_vars["text"].get())
+        self.app.render_releases()
+        self.assertNotIn('map',self.app.component_vars)
+        with self.assertRaises(Exception):self.app.pick_install_file('map','m1',True)
+        self.app.pick_install_file('text','t2',True)
+        self.assertIn('text',self.app.component_vars)
+        self.assertNotIn('map',self.app.component_vars)
 
     def test_player_components_fit_minimum_and_default_sizes(self):
+        self.app.pick_install_file('text','t2',True)
+        self.app.pick_install_file('map','m1',True)
         for width, height in ((790, 600), (1060, 730), (1280, 900)):
             self.app.geometry(f'{width}x{height}'); self.app.update()
             frame = self.app.component_frame
-            for cid, box in self.app.component_boxes.items():
-                self.assertLessEqual(box.winfo_x() + box.winfo_width(), frame.winfo_width() + 1)
+            for box in self.app.cart_remove_buttons.values():
+                self.assertLessEqual(box.winfo_rootx()+box.winfo_width(),frame.winfo_rootx()+frame.winfo_width()+1)
             self.assertFalse(self.app.details.winfo_manager())
 
     def test_author_and_admin_views_require_authorization(self):
@@ -235,9 +240,9 @@ class UITests(Fixture):
         self.assertEqual([int(card.grid_info()['column']) for card in cards[:2]],[0,1])
         self.assertTrue(all(not card.note.winfo_manager() for card in cards))
         self.assertLess(cards[0].winfo_width(),self.app.player.winfo_width()*0.6)
-        cards[0].toggle.invoke();self.app.update()
+        cards[0].files_toggle.invoke();self.app.update()
         self.assertTrue(cards[0].note.winfo_manager())
-        cards[0].toggle.invoke();self.app.update()
+        cards[0].files_toggle.invoke();self.app.update()
         self.assertFalse(cards[0].note.winfo_manager())
 
     def test_install_panel_precedes_versions_and_cart_survives_browsing(self):
@@ -247,7 +252,7 @@ class UITests(Fixture):
         self.app.pick_install_file('text','tb',True)
         self.app.release_var.set('r1');self.app.render_components()
         self.assertEqual(self.app.install_choices['text'],'tb')
-        self.assertEqual(self.app.install_summary.cget('text').count('dictionary.ipf'),1)
+        self.assertEqual([label.cget('text') for label in self.app.cart_file_labels.values()].count('dictionary.ipf'),1)
         self.assertTrue(all(not card.title.winfo_manager() for card in self.app.release_cards.cards))
         self.assertTrue(all(not card.file_body.winfo_manager() for card in self.app.release_cards.cards))
 
@@ -260,7 +265,7 @@ class UITests(Fixture):
         self.assertIn('已選 2 項',card.selection_badge.cget('text'))
         self.app.pick_install_file('text','t2',False)
         self.assertIn('已選 1 項',card.selection_badge.cget('text'))
-        self.assertNotIn('dictionary.ipf',self.app.install_summary.cget('text'))
+        self.assertNotIn('text',self.app.cart_file_labels)
 
     def test_card_installation_marker_is_independent_of_queued_selection(self):
         with patch.object(self.app,'installed_state',return_value={'components':{'text':'t2','map':'m1'}}):
@@ -285,3 +290,19 @@ class UITests(Fixture):
     def test_release_cards_show_explicit_utc8_publish_time(self):
         self.assertIn('UTC+8',self.app.release_cards.cards[0].meta.cget('text'))
         self.assertIn('上架 ',self.app.release_cards.cards[0].meta.cget('text'))
+
+
+    def test_single_expansion_shows_files_and_notes_and_remove_returns_to_empty(self):
+        card=self.app.release_cards.cards[0]
+        self.assertFalse(card.toggle.winfo_manager())
+        card.files_toggle.invoke();self.app.update()
+        self.assertTrue(card.file_body.winfo_manager());self.assertTrue(card.note.winfo_manager())
+        card.files_toggle.invoke();self.app.update()
+        self.assertFalse(card.file_body.winfo_manager());self.assertFalse(card.note.winfo_manager())
+        self.app.pick_install_file('text','t2',True)
+        self.assertEqual(len(self.app.cart_file_labels),1)
+        self.app.cart_remove_buttons['text'].invoke()
+        self.assertEqual(self.app.install_choices,{})
+        self.assertEqual(self.app.cart_file_labels,{})
+        self.assertTrue(self.app.install_button.instate(['disabled']))
+        self.assertFalse(self.app.restore_panel.winfo_manager())
