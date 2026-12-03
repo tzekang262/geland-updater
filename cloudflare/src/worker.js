@@ -1,4 +1,5 @@
 import {authPage} from './auth-page.js';
+import {downloadInstaller} from './downloads.js';
 import {Store} from './store.js';
 import {OAuth} from './oauth.js';
 import {Publishing} from './publishing.js';
@@ -9,6 +10,7 @@ function bearer(request) {const value=request.headers.get('authorization')||'';r
 export async function handle(request,env,ctx={waitUntil:()=>{}}) {
   try {
     const path=new URL(request.url).pathname, method=request.method;
+    if(path==='/download/installer')return await downloadInstaller(request,ctx);
     if(path==='/health' && method==='GET')return response({ok:true,backend:'cloudflare-d1',providers:['discord','google'].filter(p=>env[p.toUpperCase()+'_CLIENT_ID'] && env[p.toUpperCase()+'_CLIENT_SECRET']),publishing_configured:Boolean(env.VALIDATION_SECRET && (env.GITHUB_TOKEN || env.GITHUB_APP_ID && env.GITHUB_INSTALLATION_ID && env.GITHUB_APP_PRIVATE_KEY)),signing_configured:Boolean(env.SIGNING_KEY)});
     const store=new Store(env);
     if(method==='GET' && path==='/catalog')return response(await signedCatalog(await store.catalog(),env.SIGNING_KEY));
