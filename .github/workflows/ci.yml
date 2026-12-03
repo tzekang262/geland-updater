@@ -37,7 +37,7 @@ jobs:
         with:
           name: GElandManager-Windows-x64
           path: |
-            dist/GElandManager.exe
+            dist/GEland 漢化管理器.exe
             dist/SHA256SUMS.txt
           retention-days: 30
       - name: Publish tagged development release
@@ -45,6 +45,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: gh release create "$GITHUB_REF_NAME" dist/GElandManager.exe dist/SHA256SUMS.txt --prerelease --title "GEland Manager $GITHUB_REF_NAME" --notes "Development build. See README and test status before using with a live game."
+        run: gh release create "$GITHUB_REF_NAME" dist/GEland 漢化管理器.exe dist/SHA256SUMS.txt --prerelease --title "GEland Manager $GITHUB_REF_NAME" --notes "Development build. See README and test status before using with a live game."
     permissions:
       contents: write

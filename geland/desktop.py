@@ -122,7 +122,7 @@ class App(tk.Tk):
         if getattr(sys,'frozen',False) and '--smoke-test' not in sys.argv:
             self.after(1800,self.start_maintenance)
 
-    def start_maintenance(self):
+    def start_maintenance(self,repair_shortcut=False):
         if not getattr(sys,'frozen',False) or self.maintenance_running:return
         executable=Path(sys.executable).absolute()
         if executable.is_relative_to(self.client.home/'updates'):return
@@ -136,7 +136,7 @@ class App(tk.Tk):
             if os.environ.get('GELAND_DISABLE_DESKTOP_SHORTCUT')!='1':
                 try:
                     from .shortcut import ensure_shortcut
-                    result['shortcut']=ensure_shortcut(executable,self.client.home,__version__)
+                    result['shortcut']=ensure_shortcut(executable,self.client.home,__version__,initial_only=not repair_shortcut)
                 except Exception as exc:result['shortcut_error']=str(exc)
             try:atomic_json(self.client.home/'maintenance-last.json',{'version':__version__,'time':time.time(),**result})
             except Exception:pass
@@ -654,7 +654,7 @@ class App(tk.Tk):
         row = ttk.Frame(self.settings); row.pack(fill="x")
         ttk.Label(row, text="管理器與更新", style="Section.TLabel").pack(side="left", padx=(0, 18))
         self.button(row, "檢查管理器更新", self.manager_update)
-        self.shortcut_button=self.button(row,"建立／修復桌面捷徑",self.start_maintenance)
+        self.shortcut_button=self.button(row,"建立／修復桌面捷徑",lambda:self.start_maintenance(True))
         if not getattr(sys,"frozen",False):self.shortcut_button.state(["disabled"])
         self.button(row, "開啟資料目錄", lambda: os.startfile(self.client.home))
         ttk.Label(self.settings, text="發布來源  ·  " + (self.client.base or "尚未部署"), foreground=MUTED, wraplength=700).pack(anchor="w", pady=(14, 6))

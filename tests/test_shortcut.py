@@ -43,6 +43,14 @@ class ShortcutTests(unittest.TestCase):
   first=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop)
   relocated=self.root/'new/GElandManager.exe';relocated.parent.mkdir();relocated.write_bytes(b'MZ')
   result=ensure_shortcut(relocated,self.home,'2.0.0',self.desktop)
-  self.assertEqual(result['path'],first['path'],self.details(first['path']));self.assertEqual(result['target'],str(relocated))
+  self.assertEqual(result['path'],first['path'],self.details(first['path']));self.assertTrue(os.path.samefile(result['target'],relocated))
   self.assertEqual(ensure_shortcut(relocated,self.home,'2.0.0',self.desktop)['status'],'exists')
   self.assertEqual(len(list(self.desktop.glob('*.lnk'))),1)
+
+ def test_automatic_creation_only_on_first_use_and_manual_repair(self):
+  first=ensure_shortcut(self.exe,self.home,'1.0.0',self.desktop,initial_only=True)
+  Path(first['path']).unlink()
+  result=ensure_shortcut(self.exe,self.home,'2.0.0',self.desktop,initial_only=True)
+  self.assertEqual(result['status'],'already_initialized');self.assertFalse(result['notice'])
+  self.assertFalse(Path(first['path']).exists())
+  self.assertEqual(ensure_shortcut(self.exe,self.home,'2.0.0',self.desktop)['status'],'created')

@@ -18,11 +18,13 @@ def desktop_directory():
     require(shell.SHGetFolderPathW(None,0x8010,None,0,buffer)==0,'無法取得 Windows 桌面位置')
     return Path(buffer.value).resolve()
 
-def ensure_shortcut(executable,home,version,desktop=None):
+def ensure_shortcut(executable,home,version,desktop=None,initial_only=False):
     executable=Path(executable).absolute().resolve();home=no_links(Path(home).absolute())
     require(executable.is_file() and executable.suffix.lower()=='.exe','程式位置無效')
     require(not executable.is_relative_to(home/'updates'),'不可從更新暫存建立捷徑')
     state_path=no_links(home/'desktop-shortcut.json');previous=read_json(state_path,{})
+    if initial_only and previous.get('schema')==1:
+        return {'status':'already_initialized','notice':False,'target':previous.get('target')}
     if previous.get('target') and Path(previous['target']).is_file() and newer(previous.get('version'),version):
         return {'status':'newer_registered','notice':False,'target':previous['target']}
     # Windows may redirect Desktop through OneDrive or an intentional junction.
@@ -66,7 +68,7 @@ for($i=0;$i -lt 100;$i++){
                 try:name=Path(entry['target']).resolve().name
                 except OSError:name=Path(entry['target']).name
                 import re
-                related=related or bool(re.fullmatch(r'GElandManager(?: \(\d+\))?\.exe',name,re.IGNORECASE))
+                related=related or bool(re.fullmatch(r'(?:GElandManager|GEland 漢化管理器)(?: \(\d+\))?\.exe',name,re.IGNORECASE))
             if related:chosen=entry['path'];break
         chosen=chosen or listing['free'];require(chosen,'桌面沒有可用的捷徑名稱')
         link=Path(chosen).absolute();require(link.parent.resolve()==desktop and link.suffix.lower()=='.lnk','捷徑位置無效')
@@ -99,4 +101,6 @@ else{[IO.File]::Move($env:GELAND_SC_TEMP,$env:GELAND_SC_LINK)}
 
 def acknowledge_notice(home,target):
     path=no_links(Path(home)/'desktop-shortcut.json');state=read_json(path,{})
-    if state.get('target')==str(target):state['notified']=True;atomic_json(path,state)
+    try:matches=os.path.samefile(state.get('target',''),target)
+    except OSError:matches=False
+    if matches:state['notified']=True;atomic_json(path,state)
