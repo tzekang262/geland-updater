@@ -1,3 +1,5 @@
+0.5.2 正式交付：CI 47053862925、source48f558bc48023bc885f0037b23892a4ba9488e16，SHA6441f6a46818389e0b33032f1947caa7f08b37fe0438760140aa993845f83f44。manager-0.5.2已發布pin；雲端114Python及43Workers測試通過。隔離更新驗收後，真實固定桌面入口已透過驗簽candidate helper從0.5.0原位置更新到0.5.2；新GUI ack、舊備份與root SHA均通過，/me加密登入仍為admin。證據acceptance-0.5.2.json、fixed-entry-update-0.5.2.json、public-self-update-0.5.2-verification.json。
+
 # 0.5.2 標示補充（2026-12-03）
 
 使用者指出上方篩選列用途不清。已改為「依作者篩選下方版本」、「快速展開版本」與「重新整理漢化版本」，並註明篩選／快速展開不會加入待安裝，勾選才加入且不立即下載。快速版本下拉現在實際展開檔案及備註並定位卡片，不只是換隱藏說明。

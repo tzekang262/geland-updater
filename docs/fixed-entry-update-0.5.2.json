@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-03",
+  "version": "0.5.2",
+  "fixed_entry_updated_in_place": true,
+  "verified_candidate_helper_ready_before_old_window_closed": true,
+  "new_frozen_gui_acknowledged": true,
+  "original_entry_backup_verified": true,
+  "backup_in_update_data_directory": true,
+  "desktop_shortcut_unchanged": true,
+  "official_sha256": "6441f6a46818389e0b33032f1947caa7f08b37fe0438760140aa993845f83f44"
+}
