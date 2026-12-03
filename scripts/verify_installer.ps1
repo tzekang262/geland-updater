@@ -24,7 +24,8 @@ Copy-Item -LiteralPath $shortcut -Destination $readback
 try {
   $shell = New-Object -ComObject WScript.Shell
   $link = $shell.CreateShortcut($readback)
-  if ($link.TargetPath -ne $exe -or $link.WorkingDirectory -ne $target) { throw 'Desktop shortcut points elsewhere' }
+  python -c "import os,sys; sys.exit(0 if os.path.samefile(sys.argv[1],sys.argv[2]) and os.path.samefile(sys.argv[3],sys.argv[4]) else 1)" $link.TargetPath $exe $link.WorkingDirectory $target
+  if ($LASTEXITCODE -ne 0) { throw "Desktop shortcut points elsewhere: $($link.TargetPath) / $($link.WorkingDirectory)" }
 } finally { Remove-Item -LiteralPath $readback }
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'GEland\GEland 漢化管理器.lnk'
 if (!(Test-Path -LiteralPath $menu)) { throw 'Start menu shortcut missing' }
