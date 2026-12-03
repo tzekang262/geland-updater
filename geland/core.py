@@ -186,6 +186,8 @@ def verify_catalog(envelope, public_key, minimum_sequence=0, now=None):
 
 def resolve(catalog, release_id, selected, game_build, installed=None, overrides=None):
     validate_catalog(catalog)
+    selected=list(selected)
+    require(len(selected)==len(set(selected)), "同一元件不可重複選擇或下載")
     installed, overrides = installed or {}, overrides or {}
     release = next((r for r in catalog["releases"] if r["id"] == release_id), None)
     require(release is not None and not release.get("withdrawn"), "版本不存在或已下架")

@@ -66,6 +66,7 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
       const cat=await store.catalog(),r=cat.releases.find(r=>r.id===body.id);
       if(!r)return response(await new Publishing(store).pendingAction(user,body.id,body.action));
       await store.mutate(user.uid,'release.'+body.action,{id:body.id,notes:body.notes},catalog=>releaseAction(catalog,body.id,body.action,user,body.notes));
+      if(body.action==='delete')ctx.waitUntil(new Publishing(store).cleanupRetired().catch(()=>{}));
       if(body.action==='withdraw') {
         const row=await store.row('SELECT github_release_id FROM publications WHERE release_id=?',body.id);
         if(row?.github_release_id)ctx.waitUntil(new Publishing(store).gh.hide(row.github_release_id).catch(()=>{}));

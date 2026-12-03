@@ -45,7 +45,7 @@ def install(root, style):
     style.map('TCombobox', fieldbackground=[('readonly','#252d38'), ('disabled','#20252b')], selectbackground=[('readonly','#252d38')])
     thumb = rounded('thumb', '#858985', '#858985', 5)
     thumb_hover = rounded('thumb_hover', '#b5b7ac', '#b5b7ac', 5)
-    style.element_create('GE.thumb', 'image', thumb, ('active', thumb_hover), border=3, padding=0, sticky='nswe')
+    style.element_create('GE.thumb', 'image', thumb, ('active', thumb_hover), border=3, padding=(0,8), sticky='nswe')
     style.layout('Vertical.TScrollbar', [('Vertical.Scrollbar.trough', {'sticky':'ns','children':[('GE.thumb', {'expand':'1','sticky':'nswe'})]})])
     style.configure('Vertical.TScrollbar', background='#171d25', troughcolor='#171d25', borderwidth=0, arrowsize=11, width=11)
     panel = rounded('panel', '#1a2029', '#353e49', 8)
@@ -81,6 +81,8 @@ def install(root, style):
     style.element_create('GE.Check','image',unchecked,('disabled','selected',selected_disabled),('disabled',check_disabled),('selected',checked),sticky='')
     style.layout('TCheckbutton',[('Checkbutton.padding',{'sticky':'nswe','children':[('GE.Check',{'side':'left','sticky':''}),('Checkbutton.label',{'side':'left','sticky':'w'})]})])
     style.configure('TCheckbutton',padding=(2,5),indicatormargin=(0,0,9,0))
+    style.configure('Panel.TCheckbutton',background='#1a2029',foreground='#e9e3d7',font=('Microsoft JhengHei UI',9),wraplength=300)
+    style.map('Panel.TCheckbutton',background=[('active','#1a2029'),('!active','#1a2029')],foreground=[('disabled','#aca99f'),('!disabled','#e9e3d7')])
     # Replace the raised notebook tabs, including inner management tabs.
     tab=rounded('tab','#171e27','#171e27',7)
     tab_selected=rounded('tab_selected','#32352f','#78613e',7)

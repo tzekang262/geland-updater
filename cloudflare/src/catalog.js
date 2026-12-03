@@ -94,6 +94,13 @@ export function releaseAction(cat, rid, action, user, notes) {
     const affected=new Set();for(const v of cat.versions) if(v.version===rid && v.author_id===r.author_id){v.withdrawn=true;affected.add(v.id);}
     for(const other of cat.releases) if(Object.values(other.components).some(v=>affected.has(v)))other.withdrawn=true;
     if(cat.releases.some(x=>x.id===cat.recommended && x.withdrawn))cat.recommended=null;
+  } else if(action==='delete') {
+    requireThat(own && (user.admin || user.grant.withdraw===true),'只能刪除自己已下架的版本',403);
+    requireThat(r.withdrawn && !r.pending,'請先將版本下架後再刪除',409);
+    cat.releases=cat.releases.filter(item=>item.id!==rid);
+    const referenced=new Set(cat.releases.flatMap(item=>Object.values(item.components)));
+    cat.versions=cat.versions.filter(v=>v.version!==rid || v.author_id!==user.uid || referenced.has(v.id));
+    if(cat.recommended===rid)cat.recommended=null;
   } else if(action==='recommend') {requireThat(false,'版本推薦功能已移除',400);}
   else throw new Error('版本操作無效');
   return checkCatalog(cat);

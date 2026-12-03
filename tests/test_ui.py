@@ -239,3 +239,49 @@ class UITests(Fixture):
         self.assertTrue(cards[0].note.winfo_manager())
         cards[0].toggle.invoke();self.app.update()
         self.assertFalse(cards[0].note.winfo_manager())
+
+    def test_install_panel_precedes_versions_and_cart_survives_browsing(self):
+        children=self.app.player.pack_slaves()
+        self.assertLess(children.index(self.app.install_panel),children.index(self.app.release_cards))
+        self.app.pick_install_file('text','t1',True)
+        self.app.pick_install_file('text','tb',True)
+        self.app.release_var.set('r1');self.app.render_components()
+        self.assertEqual(self.app.install_choices['text'],'tb')
+        self.assertEqual(self.app.install_summary.cget('text').count('dictionary.ipf'),1)
+        self.assertTrue(all(not card.title.winfo_manager() for card in self.app.release_cards.cards))
+        self.assertTrue(all(not card.file_body.winfo_manager() for card in self.app.release_cards.cards))
+
+    def test_select_all_updates_cart_and_corner_without_downloading(self):
+        card=next(card for card in self.app.release_cards.cards if card.release['id']=='r2')
+        with patch.object(self.app.client,'fetch') as fetch:
+            card.select_all.invoke()
+            fetch.assert_not_called()
+        self.assertEqual(self.app.install_choices,{'text':'t2','map':'m1'})
+        self.assertIn('已選 2 項',card.selection_badge.cget('text'))
+        self.app.pick_install_file('text','t2',False)
+        self.assertIn('已選 1 項',card.selection_badge.cget('text'))
+        self.assertNotIn('dictionary.ipf',self.app.install_summary.cget('text'))
+
+    def test_card_installation_marker_is_independent_of_queued_selection(self):
+        with patch.object(self.app,'installed_state',return_value={'components':{'text':'t2','map':'m1'}}):
+            self.app.render_components()
+        card=next(card for card in self.app.release_cards.cards if card.release['id']=='r2')
+        self.assertEqual(card.installed_badge.cget('text'),'● 目前已安裝')
+        self.assertNotEqual(card.selection_badge.cget('text'),card.installed_badge.cget('text'))
+
+    def test_withdrawn_version_delete_requires_inline_confirmation(self):
+        self.app.cat['releases'][0].update(author_id='A',withdrawn=True)
+        self.app.logged_in({'uid':'A','admin':True,'grant':{}})
+        self.app.history_var.set('r1');self.app.select_history_release()
+        self.assertFalse(self.app.history_delete.instate(['disabled']))
+        with patch.object(self.app.client,'request',return_value={}) as request,patch.object(self.app,'refresh'),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.act_release('delete');request.assert_not_called()
+            self.assertTrue(self.app.delete_confirmation.winfo_manager())
+            self.app.act_release('delete',confirmed=True)
+            request.assert_called_once_with('/release',{'id':'r1','action':'delete'})
+        self.app.history_var.set('r2');self.app.select_history_release()
+        self.assertTrue(self.app.history_delete.instate(['disabled']))
+
+    def test_release_cards_show_explicit_utc8_publish_time(self):
+        self.assertIn('UTC+8',self.app.release_cards.cards[0].meta.cget('text'))
+        self.assertIn('上架 ',self.app.release_cards.cards[0].meta.cget('text'))

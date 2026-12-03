@@ -1,3 +1,15 @@
+# 0.5.0 本次交接（2026-12-03）
+
+使用者新增：待安裝元件有獨立底色，位置在設定區下方、版本列表上方；版本增加不得把元件區向下推。玩家版本卡片不再以圓點選整包，改展開檔案逐一勾選／多檔全選，再按安裝。購物清單按 CID 保留單一 VID，改選同檔名會取代並提示；切換瀏覽版本或作者不清空清單。卡片分別標示目前本機完整／部分安裝、已選 N 項，收合仍可見。
+
+本機標示用 local_installation 讀實際 SHA，未辨識／外部改動不誤報。已安裝版本被移除或版本來源已知卻無法驗證時保留未知，不因同雜湊指認其他作者。Installer.resolve 下載前拒絕重複 CID，catalog 已拒絕重複目標；選檔 helper 另拒絕重複檔名。相容群組與遊戲版本仍於真正安裝時重新線上驗證，勾選本身不下載。
+
+歷史管理仍只能看本人：已上架綠色、已下架紅色，以上架時間降冪，UTC+8 顯示到秒。新增本人已下架正式版本刪除，採同頁二次確認。Worker /release action delete 檢查本人及 withdraw 權限，仍在上架不能刪；從清單移除且僅清除無引用元件，仍有依賴的檔案保留，必要稽核與原版本 ID 保留不可重用。Github 資料由 cleanupRetired 安全清理，刪除失敗可由 cron 重試。不會自動刪除使用者現有 QA 紀錄，須本人按刪除。
+
+本次查出歷史卡片的 Configure 綁定覆蓋 CardGrid 響應式綁定、外層換行覆寫內層卡片換行，50 版時形成幾何循環。修復 add='+'、排除 CardGrid/ReleaseCard 的外層換行及單欄 uniform 設定；50 版原生測試已過。測試 Python 的 StableDiffusion 路徑是本專案 .venv/pyvenv.cfg 的 home，停止診斷行程前曾被自動審核攔下，已用父子行程與完整 unittest 命令核實後只停止本次測試。
+
+本機 111 Python（略過 1）、43 Workers 測試通過，正式建置部署證據待完成後補。固定桌面入口沿用 D:/GPT/漢化/GElandManager.exe。以下為舊版歷史。
+
 0.4.2 發布補充：正式 CI 46938985220，commit 23a431d8ba1068b9a13ea80e869087bb018a455a；正式 EXE SHA cf3c0b52660c9f37d8ab5f0467a484314144597282b60691530e5cf8d9c909fc。已發布 manager-0.4.2 並 pin 可信清單；0.4.1→0.4.2 candidate helper 原位置替換、自動重啟與 previous.exe 在資料工作目錄的驗收通過。固定入口 D:/GPT/漢化/GElandManager.exe 及桌面捷徑已建立並啟動；setup 時舊 cloud-v0.4.1 程序已不存在（未宣稱由本次停止）。DPAPI 仍可讀，真實 /me 管理者與兩個已綁定平台已確認。完整資料見 acceptance-0.4.2.json 與 public-self-update-0.4.2-verification.json。原有 dist 開發產物仍保留。
 
 # 0.4.2 開發交接（2026-12-03）

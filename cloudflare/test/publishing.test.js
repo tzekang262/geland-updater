@@ -126,3 +126,30 @@ test('nickname applies to all own existing versions and future publications',asy
  await assert.rejects(Promise.resolve().then(()=>releaseAction(cat,'own-old','recommend',f.admin)),/移除/);
  assert.equal(cat.recommended,null);
 });
+
+test('only owner can delete a withdrawn version, safely cleaning unreferenced release assets',async t=>{
+ const f=await fixture(t),job=await uploaded(f),p=new Publishing(f.store);
+ await validate(f,job);const pub=await p.publish(f.admin,requestFor('delete-own',job));
+ const {spec,payload}=await fakeRelease(f,pub);await p.publicationResult(spec.id,payload,spec.nonce);
+ let cat=await f.store.catalog();assert.throws(()=>releaseAction(cat,'delete-own','delete',f.admin),/先將版本下架/);
+ releaseAction(cat,'delete-own','withdraw',f.admin);
+ assert.throws(()=>releaseAction(cat,'delete-own','delete',{...f.admin,uid:'not-owner'}),/自己/);
+ const token=await f.store.session(f.admin.uid),tasks=[];
+ const call=action=>handle(new Request(f.env.PUBLIC_URL+'/release',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({id:'delete-own',action})}),f.env,{waitUntil:p=>tasks.push(p)});
+ assert.equal((await call('delete')).status,409);
+ assert.equal((await call('withdraw')).status,200);await Promise.all(tasks.splice(0));
+ assert.equal((await call('delete')).status,200);await Promise.all(tasks);
+ cat=await f.store.catalog();assert.equal(cat.releases.length,0);assert.equal(cat.versions.length,0);
+ assert.equal(f.github.releases.has(payload.release_id),false);
+ assert.equal((await f.store.row("SELECT count(*) AS n FROM audit WHERE action='release.delete'")).n,1);
+ assert.equal((await f.store.row('SELECT status FROM publications WHERE id=?',spec.id)).status,'retired');
+});
+
+test('deleting a withdrawn record preserves component versions inherited by another record',async t=>{
+ const f=await fixture(t),job=await uploaded(f),p=new Publishing(f.store);await validate(f,job);
+ const pub=await p.publish(f.admin,requestFor('shared-old',job));const {spec,payload}=await fakeRelease(f,pub);await p.publicationResult(spec.id,payload,spec.nonce);
+ const cat=await f.store.catalog();cat.releases.push({...structuredClone(cat.releases[0]),id:'shared-child'});
+ releaseAction(cat,'shared-old','withdraw',f.admin);releaseAction(cat,'shared-old','delete',f.admin);
+ assert.equal(cat.releases.length,1);assert.equal(cat.versions.length,1);
+ assert.equal(cat.releases[0].components.text,cat.versions[0].id);
+});

@@ -13,6 +13,7 @@ import webbrowser
 from urllib.parse import urlsplit
 from . import __version__
 from .cards import CardGrid, ReleaseCard
+from .selection import choose_file, release_installation, local_installation
 from .client import Client, APIError
 from .core import Installer, SafetyError, atomic_json, discover_games, import_bundle, read_json, resolve, file_hash, require
 
@@ -68,6 +69,7 @@ class App(tk.Tk):
         self.login_cancel = threading.Event(); self.publish_component_vars = {}
         self.auth_pending = False; self.auth_linking = False; self.auth_providers = set(); self.auth_checked = False
         self.account_code = tk.StringVar(value="尚未登入")
+        self.install_choices = {}; self.choices_initialized = False; self.file_selection_vars=[]
         self.component_vars = {}; self.override_vars = {}; self.component_boxes = {}; self.version_ids = {}; self.publications = []
         config_path = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "client-config.json"
         self.client = Client(read_json(config_path, {}))
@@ -136,6 +138,7 @@ class App(tk.Tk):
         def width_changed(event):
             canvas.itemconfigure(window, width=event.width)
             def wrap(widget):
+                if isinstance(widget,(CardGrid,ReleaseCard)):return
                 for child in widget.winfo_children():
                     if isinstance(child, ttk.Label) and int(float(child.cget("wraplength") or 0)) > 0:
                         child.configure(wraplength=max(200, event.width - 32))
@@ -276,7 +279,7 @@ class App(tk.Tk):
         ttk.Entry(path, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.button(path, "選擇目錄", self.choose_path); self.button(path, "自動偵測", self.discover)
         ttk.Label(controls, text="發布作者", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
-        ttk.Label(controls, text="整體版本 · 依發布時間排序", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
+        ttk.Label(controls, text="瀏覽版本 · 展開檔案加入待安裝清單", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
         self.author_box = ttk.Combobox(controls, textvariable=self.author_var, state="readonly", width=16)
         self.author_box.grid(row=3, column=0, sticky="ew", padx=(0, 14))
         self.author_box.bind("<<ComboboxSelected>>", lambda e: self.render_releases())
@@ -286,27 +289,33 @@ class App(tk.Tk):
         self.release_box.bind("<<ComboboxSelected>>", lambda e: self.render_components())
         self.button(releases, "檢查更新", self.refresh)
         self.release_cards = CardGrid(self.player)
-        self.release_cards.pack(fill="x", pady=(0, 14))
-        heading = ttk.Frame(self.player); heading.pack(fill="x", pady=(0, 7))
-        ttk.Label(heading, text="安裝元件", style="Section.TLabel").pack(side="left")
-        self.build_label = ttk.Label(heading, text="原廠版本：尚未偵測 · 目前安裝：尚未讀取", foreground=MUTED, font=("Microsoft JhengHei UI", 9))
+        self.install_panel=ttk.Frame(self.player,style="Panel.TFrame",padding=14)
+        self.install_panel.pack(fill="x",pady=(0,14))
+        heading = ttk.Frame(self.install_panel,style="FlatPanel.TFrame"); heading.pack(fill="x", pady=(0, 7))
+        ttk.Label(heading, text="待安裝元件", style="Panel.TLabel", foreground=GOLD, font=("Microsoft JhengHei UI",11,"bold")).pack(side="left")
+        self.build_label = ttk.Label(heading, style="Panel.TLabel", text="原廠版本：尚未偵測 · 目前安裝：尚未讀取", foreground=MUTED, font=("Microsoft JhengHei UI", 9))
         self.build_label.pack(side="right")
-        self.component_frame = ttk.Frame(self.player); self.component_frame.pack(fill="x")
+        self.component_frame = ttk.Frame(self.install_panel,style="FlatPanel.TFrame"); self.component_frame.pack(fill="x")
         ttk.Label(self.component_frame, text="檢查更新後顯示可安裝的元件與版本。", foreground=MUTED).pack(anchor="w", pady=12)
-        row = ttk.Frame(self.player); row.pack(fill="x", pady=(12, 8))
-        self.button(row, "安裝／更新", self.install).configure(style="Primary.TButton")
+        self.install_summary=ttk.Label(self.install_panel,style="Panel.TLabel",foreground=TEXT,wraplength=700)
+        self.install_summary.pack(fill="x",pady=(8,3))
+        row = ttk.Frame(self.install_panel,style="FlatPanel.TFrame"); row.pack(fill="x", pady=(8, 0))
+        self.button(row, "安裝選定檔案", self.install).configure(style="Primary.TButton")
         self.button(row, "還原原廠", self.restore)
         self.button(row, "讀取安裝狀態", self.inspect_game)
-        ttk.Label(row, text="未勾選的元件會保留", foreground=MUTED, font=("Microsoft JhengHei UI", 9)).pack(side="right")
+        ttk.Label(row, text="未勾選的元件會保留", style="Panel.TLabel", foreground=MUTED, font=("Microsoft JhengHei UI", 9)).pack(side="right")
         ttk.Separator(self.player).pack(fill="x", pady=(4, 10))
         self.player_details_toggle=self.button(self.player,"操作說明與版本詳細 ▾",self.toggle_player_details)
         self.player_details_toggle.pack_configure(side="top",anchor="w")
         self.details = tk.Text(self.player, height=6, bg=BG, fg=MUTED, relief="flat", wrap="word", font=("Microsoft JhengHei UI", 10), padx=0, pady=3)
         self.details.configure(state="disabled")
+        self.versions_heading=ttk.Label(self.player,text="可選版本 · 展開檔案挑選",style="Section.TLabel")
+        self.versions_heading.pack(anchor="w",pady=(14,8))
+        self.release_cards.pack(fill="x",pady=(0,14))
 
     def toggle_player_details(self):
         if self.details.winfo_manager():self.details.pack_forget();self.player_details_toggle.configure(text="操作說明與版本詳細 ▾")
-        else:self.details.pack(fill="x",pady=(8,0));self.player_details_toggle.configure(text="收合操作說明與版本詳細 ▴")
+        else:self.details.pack(fill="x",pady=(8,0),before=self.versions_heading);self.player_details_toggle.configure(text="收合操作說明與版本詳細 ▴")
 
     def choose_path(self):
         path = filedialog.askdirectory(title="選擇包含 ge 資料夾的遊戲根目錄")
@@ -360,18 +369,21 @@ class App(tk.Tk):
         ids = [r["id"] for r in releases]
         if self.release_var.get() not in ids:
             self.release_var.set(ids[0] if ids else "")
-        self.release_cards.clear()
+        self.release_cards.clear();self.file_selection_vars=[]
         for release in releases:
             def choose(rid=release["id"]):
                 self.release_var.set(rid);self.render_components()
-            self.release_cards.add(ReleaseCard(self.release_cards,release,self.cat["components"],self.release_var,choose))
+            card=ReleaseCard(self.release_cards,release,self.cat["components"],self.release_var,choose)
+            card.add_files(self.cat,lambda cid,vid,checked:self.guard(lambda:self.pick_install_file(cid,vid,checked))())
+            self.file_selection_vars.extend(card.file_variables)
+            self.release_cards.add(card)
         self.render_components()
 
     def installed_state(self):
         if not self.path_var.get():
             return {"components": {}}
         try:
-            return Installer(self.path_var.get(), self.cat).state()
+            return local_installation(Installer(self.path_var.get(), self.cat))
         except Exception:
             return {"components": {}}
 
@@ -379,20 +391,24 @@ class App(tk.Tk):
         if not self.cat:
             return
         previous = {cid: v.get() for cid, v in self.component_vars.items()}
+        if not self.choices_initialized:
+            default=next((r for r in self.cat['releases'] if r['id']==self.release_var.get()),None)
+            if default:self.install_choices=dict(default['components']);self.choices_initialized=True
         for child in self.component_frame.winfo_children():
             child.destroy()
         self.component_vars = {}; self.override_vars = {}; self.component_boxes = {}; self.version_ids = {}
         release = next((r for r in self.cat["releases"] if r["id"] == self.release_var.get()), None)
-        installed = self.installed_state()["components"]
-        for col, (text, weight) in enumerate((("安裝元件", 0), ("目前版本／作者", 1), ("目標版本／作者（可獨立回退）", 2), ("狀態", 0))):
-            ttk.Label(self.component_frame, text=text, foreground=GOLD).grid(row=0, column=col, sticky="w", padx=6, pady=5)
+        local=self.installed_state();installed=local["components"];self.installed_state_unknown=local.get("unknown_components",[])
+        if local.get('build'):self.build_label.configure(text='原廠版本：'+local['build']+' · 已識別 '+str(len(installed))+' 個安裝元件')
+        for col, (text, weight) in enumerate((("元件", 0), ("本機版本／作者", 1), ("即將安裝版本／作者", 2), ("狀態", 0))):
+            ttk.Label(self.component_frame, text=text, style="Panel.TLabel", foreground=GOLD).grid(row=0, column=col, sticky="w", padx=6, pady=5)
             self.component_frame.columnconfigure(col, weight=weight)
         for row, (cid, c) in enumerate(self.cat["components"].items(), 1):
             selected = tk.BooleanVar(value=previous.get(cid, True)); self.component_vars[cid] = selected
-            check = ttk.Checkbutton(self.component_frame, text=c["name"], variable=selected)
+            check = ttk.Checkbutton(self.component_frame, text=c["name"], style="Panel.TCheckbutton", variable=selected,command=self.sync_install_selection)
             check.grid(row=row, column=0, sticky="w", padx=4, pady=5)
             current = next((v for v in self.cat["versions"] if v["id"] == installed.get(cid)), None)
-            ttk.Label(self.component_frame, text=(current["version"] + " / " + current["author"]) if current else "原廠／未安裝", foreground=MUTED).grid(row=row, column=1, sticky="w", padx=6)
+            ttk.Label(self.component_frame, text=(current["version"] + " / " + current["author"]) if current else "檔案已變更／未知" if cid in self.installed_state_unknown else "原廠／未安裝", style="Panel.TLabel", foreground=MUTED).grid(row=row, column=1, sticky="w", padx=6)
             choices = [v for v in reversed(self.cat["versions"]) if v["component"] == cid and not v["withdrawn"]]
             unavailable = not c.get("publish_enabled", True)
             if unavailable:
@@ -401,22 +417,66 @@ class App(tk.Tk):
                 selected.set(False); check.configure(state="disabled")
             labels = {v["version"] + " / " + v["author"]: v["id"] for v in choices}
             self.version_ids[cid] = labels
-            target = release["components"].get(cid) if release else None
+            target = self.install_choices.get(cid)
             var = tk.StringVar(value=next((k for k, value in labels.items() if value == target), "")); self.override_vars[cid] = var
             box = ttk.Combobox(self.component_frame, textvariable=var, values=list(labels), state="readonly", width=30)
             box.grid(row=row, column=2, sticky="ew", padx=6, pady=6); self.component_boxes[cid] = box
-            state_label = ttk.Label(self.component_frame, foreground=GOLD)
+            state_label = ttk.Label(self.component_frame, style="Panel.TLabel", foreground=GOLD)
             state_label.grid(row=row, column=3, sticky="w", padx=6)
             def update_label(e=None, label=state_label, v=var, mapping=labels, now=installed.get(cid), disabled=unavailable):
                 label.configure(text="尚未提供" if disabled else "已是目標版本" if mapping.get(v.get()) is not None and mapping.get(v.get()) == now else "需要更新" if mapping.get(v.get()) else "無可用版本")
-            box.bind("<<ComboboxSelected>>", update_label); update_label()
+            def changed(e=None,component=cid,variable=var,mapping=labels,update=update_label):
+                vid=mapping.get(variable.get())
+                if vid:choose_file(self.cat,self.install_choices,component,vid)
+                update();self.sync_install_selection()
+            box.bind("<<ComboboxSelected>>", self.guard_event(changed)); update_label()
         text = "選擇遊戲目錄 → 關閉遊戲 → 選擇版本與元件 → 安裝／更新。\n選擇歷史版本可回退；還原原廠會使用對應遊戲版本的備份。\n"
         if release:
             text += "\n版本：" + release["id"] + "　作者：" + release["author"] + "\n發布：" + time.strftime("%Y-%m-%d %H:%M", time.localtime(release["published_at"])) + "\n" + release["notes"] + "\n包含元件：\n"
             for cid, vid in release["components"].items():
                 v = next(v for v in self.cat["versions"] if v["id"] == vid)
                 text += "  " + self.cat["components"][cid]["name"] + "：" + v["version"] + " / " + v["author"] + "\n"
+        self.sync_install_selection(installed)
         self.details.configure(state="normal"); self.details.delete("1.0", "end"); self.details.insert("1.0", text); self.details.configure(state="disabled")
+
+    def guard_event(self,callback):
+        return lambda event:self.guard(lambda:callback(event))()
+
+    def pick_install_file(self,cid,vid,checked):
+        if cid is None:
+            updated=dict(self.install_choices)
+            for component,version,_ in vid:choose_file(self.cat,updated,component,version)
+            self.install_choices=updated;self.render_components()
+            for component,_,_ in vid:self.component_vars[component].set(True)
+            self.sync_install_selection();self.status.set("已全選此版本檔案；同檔名以本次選擇取代，每個檔名最多下載一次")
+            return
+        if checked:
+            try:old=choose_file(self.cat,self.install_choices,cid,vid)
+            except Exception:
+                self.sync_install_selection();raise
+            self.render_components();self.component_vars[cid].set(True)
+            self.sync_install_selection()
+            filename=Path(self.cat['components'][cid]['target']).name
+            self.status.set((filename+" 已改選此版本；同檔名最多下載一次") if old and old!=vid else ("已加入待安裝："+filename))
+        else:
+            if self.install_choices.get(cid)==vid and cid in self.component_vars:self.component_vars[cid].set(False)
+            self.sync_install_selection()
+
+    def sync_install_selection(self,installed=None):
+        if installed is None:installed=self.installed_state()['components']
+        selected={cid:self.install_choices.get(cid) for cid,var in self.component_vars.items() if var.get()}
+        for cid,vid,var in self.file_selection_vars:var.set(selected.get(cid)==vid)
+        for card in self.release_cards.cards:
+            marker=release_installation(card.release,installed)
+            card.installed_badge.configure(text=marker,foreground=GOLD if marker.startswith('◐') else '#96c595')
+            count=sum(selected.get(cid)==vid for cid,vid in card.release.get('components',{}).items())
+            card.selection_badge.configure(text=f"✓ 已選 {count} 項" if count else "")
+        versions={v['id']:v for v in self.cat['versions']}
+        parts=[]
+        for cid,vid in selected.items():
+            v=versions.get(vid)
+            if v:parts.append(Path(self.cat['components'][cid]['target']).name+' · '+v['version']+' / '+v['author'])
+        self.install_summary.configure(text='即將安裝：'+('；'.join(parts) if parts else '尚未選擇檔案；可在下方版本內展開挑選'))
 
     def require_catalog(self):
         require(self.cat is not None, "請先檢查並驗證版本清單")
@@ -428,7 +488,7 @@ class App(tk.Tk):
             installer = Installer(root, cat)
             with installer.lock():
                 installer.check(); installer.recover()
-            return installer.build, installer.state()
+            return installer.build, local_installation(installer)
         def done(result):
             build, state = result
             self.build_label.configure(text="原廠版本：" + build + "　｜　已安裝元件：" + str(len(state["components"])))
@@ -444,7 +504,10 @@ class App(tk.Tk):
         def work():
             # Always revalidate online to honor withdrawals and permission changes.
             latest = self.client.catalog()
-            return Installer(root, latest).install(rid, selected, self.client.fetch, overrides)
+            active=[r for r in latest['releases'] if not r.get('withdrawn')]
+            base=next((r['id'] for r in active if r['id']==rid),active[-1]['id'] if active else None)
+            require(base,'目前沒有可安裝版本')
+            return Installer(root, latest).install(base, selected, self.client.fetch, overrides)
         def done(changed):
             self.render_components(); self.status.set("安裝完成，更新 " + str(len(changed)) + " 個元件；未勾選元件已保留。")
         self.job("驗證相容性、下載與備份後安裝…", work, done)
@@ -702,7 +765,7 @@ class App(tk.Tk):
             self.history_canvas.configure(scrollregion=self.history_canvas.bbox("all"),height=min(220,max(60,height)))
             if height>220 and not list_bar.winfo_manager():list_bar.pack(side="right",fill="y",padx=(6,0))
             elif height<=220 and list_bar.winfo_manager():list_bar.pack_forget()
-        self.history_list.bind("<Configure>",resize_history)
+        self.history_list.bind("<Configure>",resize_history,add="+")
         self.history_toggle=self.button(history,"編輯所選版本備註 ▾",self.toggle_history_editor)
         self.history_toggle.pack_configure(side="top",anchor="w")
         self.history_editor = ttk.Frame(history, style="Panel.TFrame", padding=16)
@@ -714,6 +777,13 @@ class App(tk.Tk):
         self.history_save=self.button(actions, "儲存此版本備註", lambda: self.act_release("notes"))
         self.history_save.configure(style="Primary.TButton")
         self.history_withdraw=self.button(actions, "下架此版本", lambda: self.act_release("withdraw"))
+        self.history_delete=self.button(actions,"刪除此已下架版本",lambda:self.act_release("delete"))
+        self.delete_confirmation=ttk.Frame(self.history_editor,style="FlatPanel.TFrame")
+        self.delete_message=tk.StringVar()
+        ttk.Label(self.delete_confirmation,textvariable=self.delete_message,style="Panel.TLabel",foreground="#e3998e",wraplength=650).pack(anchor="w",pady=(6,6))
+        confirmation_actions=ttk.Frame(self.delete_confirmation,style="FlatPanel.TFrame");confirmation_actions.pack(fill="x")
+        self.button(confirmation_actions,"確認刪除",lambda:self.act_release("delete",confirmed=True))
+        self.button(confirmation_actions,"取消",self.delete_confirmation.pack_forget)
         if self.user["admin"]:
             self.build_admin(inner)
         self.render_release_admin()
@@ -860,8 +930,9 @@ class App(tk.Tk):
             if publication["author_id"]!=self.user["uid"]:continue
             record={**publication,"pending":True,"notes":publication.get("notes", ""),"author":publication.get("author") or self.user.get("nickname"),"components":{},"phase":phases[publication["status"]]}
             rows.append(record); self.history_records[record["id"]]=record
+        rows.sort(key=lambda r:(not r.get("pending",False),r.get("published_at",r.get("created",0)),r["id"]),reverse=True)
         for record in rows:
-            state=record.get("phase") or ("已下架" if record.get("withdrawn") else "已發布")
+            state=record.get("phase") or ("● 已下架" if record.get("withdrawn") else "● 上架中")
             self.history_list.add(ReleaseCard(self.history_list,record,self.cat["components"],self.history_var,self.select_history_release,state))
         if not rows:
             ttk.Label(self.history_list,text="你尚未發布版本；發布後可在這裡選擇並修改備註。",foreground=MUTED).pack(anchor="w",pady=12)
@@ -874,6 +945,7 @@ class App(tk.Tk):
         else:self.history_editor.pack(fill="x",pady=(8,0));self.history_toggle.configure(text="收合備註編輯 ▴")
 
     def select_history_release(self):
+        self.delete_confirmation.pack_forget()
         record=self.history_records.get(self.history_var.get())
         self.history_title.configure(text=("修改備註 · "+record["id"]) if record else "選擇自己的版本以修改備註")
         self.history_notes.configure(state="normal");self.history_notes.delete("1.0","end")
@@ -884,10 +956,17 @@ class App(tk.Tk):
         self.history_notes.configure(state="normal" if editable else "disabled")
         withdraw=bool(record and (self.user["admin"] or own and self.user["grant"].get("withdraw")) and not record.get("withdrawn"))
         self.history_withdraw.state(["!disabled"] if withdraw else ["disabled"])
+        deletable=bool(record and own and record.get("withdrawn") and not record.get("pending") and (self.user["admin"] or self.user["grant"].get("withdraw")))
+        self.history_delete.state(["!disabled"] if deletable else ["disabled"])
 
-    def act_release(self, action):
+    def act_release(self, action,confirmed=False):
         rid=self.history_var.get();require(rid in self.history_records,"請選擇版本")
         require(self.history_records[rid]["author_id"]==self.user["uid"],"此頁只能管理自己發布的版本")
+        if action=="delete":
+            require(self.history_records[rid].get('withdrawn') and not self.history_records[rid].get('pending'),"請先下架此版本")
+            if not confirmed:
+                self.delete_message.set("確定刪除 "+rid+"？版本將從清單移除，版本號不可重用；共用檔案與必要稽核會保留。")
+                self.delete_confirmation.pack(fill="x",pady=(8,0));return
         b={"id":rid,"action":action}
         if action=="notes":b["notes"]=self.history_notes.get("1.0","end-1c")
         self.job("儲存版本備註…" if action=="notes" else "更新版本狀態…",lambda:self.client.request("/release",b),lambda _:self.refresh())
