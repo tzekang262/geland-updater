@@ -278,16 +278,17 @@ class App(tk.Tk):
         path = ttk.Frame(controls, style="FlatPanel.TFrame", borderwidth=0); path.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 12))
         ttk.Entry(path, textvariable=self.path_var).pack(side="left", fill="x", expand=True, padx=(0, 8))
         self.button(path, "選擇目錄", self.choose_path); self.button(path, "自動偵測", self.discover)
-        ttk.Label(controls, text="發布作者", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
-        ttk.Label(controls, text="瀏覽版本 · 展開檔案加入待安裝清單", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
+        ttk.Label(controls, text="依作者篩選下方版本", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=0, sticky="w", pady=(0, 6))
+        ttk.Label(controls, text="快速展開版本", style="Panel.TLabel", foreground=GOLD).grid(row=2, column=1, sticky="w", pady=(0, 6))
         self.author_box = ttk.Combobox(controls, textvariable=self.author_var, state="readonly", width=16)
         self.author_box.grid(row=3, column=0, sticky="ew", padx=(0, 14))
         self.author_box.bind("<<ComboboxSelected>>", lambda e: self.render_releases())
         releases = ttk.Frame(controls, style="FlatPanel.TFrame", borderwidth=0); releases.grid(row=3, column=1, sticky="ew")
         self.release_box = ttk.Combobox(releases, textvariable=self.release_var, state="readonly", width=23)
         self.release_box.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        self.release_box.bind("<<ComboboxSelected>>", lambda e: self.render_components())
-        self.button(releases, "檢查更新", self.refresh)
+        self.release_box.bind("<<ComboboxSelected>>", self.guard_event(lambda e:self.open_release(self.release_var.get())))
+        self.button(releases, "重新整理漢化版本", self.refresh)
+        ttk.Label(controls,text="篩選或快速展開不會加入待安裝；勾選檔案才會加入，並不會立即下載。",style="Panel.TLabel",foreground=MUTED,font=("Microsoft JhengHei UI",9),wraplength=700).grid(row=4,column=0,columnspan=2,sticky="w",pady=(7,0))
         self.release_cards = CardGrid(self.player)
         local_tools=ttk.Frame(self.player);local_tools.pack(fill="x",pady=(0,10))
         self.build_label=ttk.Label(local_tools,text="本機狀態尚未讀取",foreground=MUTED,font=("Microsoft JhengHei UI",9));self.build_label.pack(side="left",padx=(0,10))
@@ -385,6 +386,20 @@ class App(tk.Tk):
             self.file_selection_vars.extend(card.file_variables)
             self.release_cards.add(card)
         self.render_components()
+
+    def open_release(self,rid):
+        card=next((card for card in self.release_cards.cards if card.release['id']==rid),None)
+        require(card is not None,'請先選擇可瀏覽的版本')
+        self.release_var.set(rid)
+        if not card.file_body.winfo_manager():card.toggle_files()
+        self.render_components()
+        self.status.set('已展開 '+rid+'；勾選檔案才會加入待安裝')
+        def locate():
+            if not card.winfo_exists():return
+            _,canvas,content=next(p for p in self.scroll_pages if p[2] is self.player)
+            top=card.winfo_rooty()-content.winfo_rooty()
+            canvas.yview_moveto(max(0,top-12)/max(1,content.winfo_reqheight()))
+        self.after_idle(locate)
 
     def installed_state(self):
         if not self.path_var.get():

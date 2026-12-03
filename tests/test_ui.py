@@ -306,3 +306,11 @@ class UITests(Fixture):
         self.assertEqual(self.app.cart_file_labels,{})
         self.assertTrue(self.app.install_button.instate(['disabled']))
         self.assertFalse(self.app.restore_panel.winfo_manager())
+
+
+    def test_quick_version_browser_expands_without_adding_files(self):
+        self.app.open_release('r2');self.app.update()
+        card=next(card for card in self.app.release_cards.cards if card.release['id']=='r2')
+        self.assertTrue(card.file_body.winfo_manager());self.assertTrue(card.note.winfo_manager())
+        self.assertEqual(self.app.install_choices,{})
+        self.assertTrue(self.app.install_button.instate(['disabled']))
