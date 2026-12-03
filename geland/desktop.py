@@ -13,6 +13,7 @@ import webbrowser
 from urllib.parse import urlsplit
 from . import __version__
 from .cards import CardGrid, ReleaseCard
+from .layout import LayoutTask,wrap_label
 from .selection import choose_file, release_installation, local_installation
 from .client import Client, APIError
 from .core import Installer, SafetyError, atomic_json, discover_games, import_bundle, read_json, resolve, file_hash, require
@@ -108,7 +109,8 @@ class App(tk.Tk):
         self.progress = ttk.Progressbar(self, mode="indeterminate", style="Horizontal.TProgressbar")
         self.status_label = ttk.Label(self, textvariable=self.status, wraplength=1000, foreground=GOLD, padding=(24, 10))
         self.status_label.pack(side="bottom", fill="x", before=self.tabs)
-        self.status_label.bind("<Configure>", lambda e: self.status_label.configure(wraplength=max(200, e.width - 48)))
+        self.status_layout=LayoutTask(self.status_label,lambda width:wrap_label(self.status_label,max(200,width-48)))
+        self.status_label.bind("<Configure>",lambda e:self.status_layout.schedule(e.width))
         result_path = self.client.home / "updates" / "result.json"
         result = read_json(result_path, {})
         if result:
@@ -180,27 +182,37 @@ class App(tk.Tk):
         notebook = self.tabs if notebook is None else notebook
         page = ttk.Frame(notebook)
         canvas = tk.Canvas(page, background=BG, highlightthickness=0, borderwidth=0)
-        bar = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
+        gutter=ttk.Frame(page,width=12);gutter.pack(side='right',fill='y');gutter.pack_propagate(False)
+        bar = ttk.Scrollbar(gutter, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=bar.set)
         canvas.pack(side="left", fill="both", expand=True)
         content = ttk.Frame(canvas, padding=12)
         window = canvas.create_window(0, 0, window=content, anchor="nw")
-        def resized(event=None):
-            canvas.configure(scrollregion=canvas.bbox("all"))
+        def layout_scroll():
+            region=canvas.bbox('all')
+            if tuple(canvas.tk.splitlist(canvas.cget('scrollregion'))) != tuple(str(n) for n in (region or ())):canvas.configure(scrollregion=region)
             needed = content.winfo_reqheight() > canvas.winfo_height()
             if needed and not bar.winfo_manager():
                 bar.pack(side="right", fill="y")
             elif not needed and bar.winfo_manager():
                 bar.pack_forget(); canvas.yview_moveto(0)
-        def width_changed(event):
-            canvas.itemconfigure(window, width=event.width)
+        scroll_task=LayoutTask(content,layout_scroll)
+        def resized(event=None):scroll_task.schedule()
+        def layout_wrap():
+            width=max(200,canvas.winfo_width()-32)
             def wrap(widget):
                 if isinstance(widget,(CardGrid,ReleaseCard)) or getattr(widget,'owns_wrapping',False):return
                 for child in widget.winfo_children():
                     if isinstance(child, ttk.Label) and int(float(child.cget("wraplength") or 0)) > 0:
-                        child.configure(wraplength=max(200, event.width - 32))
+                        wrap_label(child,width)
                     wrap(child)
             wrap(content)
+            resized()
+        wrap_task=LayoutTask(canvas,layout_wrap)
+        def width_changed(event):
+            if int(float(canvas.itemcget(window,'width')))!=event.width:
+                canvas.itemconfigure(window,width=event.width)
+                wrap_task.schedule()
             resized()
         content.bind("<Configure>", resized)
         canvas.bind("<Configure>", width_changed)
@@ -317,15 +329,14 @@ class App(tk.Tk):
     def build_player(self):
         hero = tk.Canvas(self.player, height=86, bg="#171d25", highlightthickness=0)
         hero.pack(fill="x", pady=(0, 12))
+        hero_edges=[hero.create_polygon(0,0,0,0,0,0,0,0,outline='#34332f',fill='') for _ in range(2)]
+        hero_heading=hero.create_text(0,19,text='GRANADO ESPADA  ·  LOCALIZATION',fill=GOLD,font=('Georgia',9))
+        hero_title=hero.create_text(0,49,text='漢 化 版 本 管 理',fill='#e8d5ae',font=('PMingLiU',24))
+        hero_left=hero.create_line(0,79,0,79,fill=BORDER);hero_diamond=hero.create_text(0,79,text='◆',fill=GOLD,font=('Georgia',11));hero_right=hero.create_line(0,79,0,79,fill=BORDER)
         def draw_hero(event):
-            w = event.width; hero.delete("all")
-            for x in (0, w):
-                hero.create_polygon(x-110, 0, x, -110, x+110, 0, x, 110, outline="#34332f", fill="")
-            hero.create_text(w/2, 19, text="GRANADO ESPADA  ·  LOCALIZATION", fill=GOLD, font=("Georgia", 9))
-            hero.create_text(w/2, 49, text="漢 化 版 本 管 理", fill="#e8d5ae", font=("PMingLiU", 24))
-            hero.create_line(w/2-125, 79, w/2-18, 79, fill=BORDER)
-            hero.create_text(w/2, 79, text="◆", fill=GOLD, font=("Georgia", 11))
-            hero.create_line(w/2+18, 79, w/2+125, 79, fill=BORDER)
+            w=event.width
+            for item,x in zip(hero_edges,(0,w)):hero.coords(item,x-110,0,x,-110,x+110,0,x,110)
+            hero.coords(hero_heading,w/2,19);hero.coords(hero_title,w/2,49);hero.coords(hero_left,w/2-125,79,w/2-18,79);hero.coords(hero_diamond,w/2,79);hero.coords(hero_right,w/2+18,79,w/2+125,79)
         hero.bind("<Configure>", draw_hero)
         controls = ttk.Frame(self.player, style="Panel.TFrame", padding=16); controls.pack(fill="x", pady=(0, 15))
         # Bounded author field; the useful path and release fields receive remaining width.

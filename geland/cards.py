@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 from datetime import datetime, timezone, timedelta
+from .layout import LayoutTask,wrap_label
 
 class CardGrid(ttk.Frame):
     def __init__(self,parent,**kw):
@@ -44,12 +45,14 @@ class ReleaseCard(ttk.Frame):
         self.note=ttk.Label(self,text=release.get('notes') or '沒有發布備註。',style='Panel.TLabel',foreground='#e9e3d7',font=('Microsoft JhengHei UI',10),wraplength=220)
         self.actions=ttk.Frame(self,style="FlatPanel.TFrame");self.actions.pack(fill="x",pady=(3,0))
         self.toggle=ttk.Button(self.actions,text='備註 ▾',style='Quiet.TButton',command=self.toggle_note);self.toggle.pack(side='right',padx=(8,0))
-        def width_changed(e):
-            width=max(160,e.width-28)
-            if int(self.note.cget('wraplength'))!=width:
-                self.note.configure(wraplength=width);self.meta.configure(wraplength=width);self.author.configure(wraplength=width)
-        self.bind('<Configure>',width_changed)
+        def width_changed(width):
+            width=max(160,width-28)
+            wrap_label(self.meta,width);wrap_label(self.author,width)
+            if self.note.winfo_manager():wrap_label(self.note,width)
+        self.resize_layout=LayoutTask(self,width_changed)
+        self.bind('<Configure>',lambda e:self.resize_layout.schedule(e.width))
     def toggle_note(self):
+        wrap_label(self.note,max(160,self.winfo_width()-28))
         if self.note.winfo_manager():self.note.pack_forget();self.toggle.configure(text='備註 ▾')
         else:self.note.pack(fill='x',pady=(10,1));self.toggle.configure(text='收合 ▴')
 
@@ -85,6 +88,7 @@ class ReleaseCard(ttk.Frame):
             self.select_all.pack(side='left',padx=(8,0))
 
     def toggle_files(self):
+        wrap_label(self.note,max(160,self.winfo_width()-28))
         if self.file_body.winfo_manager():
             self.file_body.pack_forget();self.note_heading.pack_forget();self.note.pack_forget()
             self.files_toggle.configure(text=f'檔案與備註（{len(self.file_variables)}） ▾')

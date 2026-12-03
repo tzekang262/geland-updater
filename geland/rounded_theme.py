@@ -5,32 +5,39 @@ import tkinter as tk
 
 def install(root, style):
     images = []
-    def rounded(name, fill, edge, radius=8):
-        size = radius * 2 + 5
-        image = tk.PhotoImage(master=root, width=size, height=size)
-        for y in range(size):
-            for x in range(size):
-                dx = max(radius - x, x - (size - radius - 1), 0)
-                dy = max(radius - y, y - (size - radius - 1), 0)
+    # Tk repeats the center and edges; a 5px tile causes thousands of GDI
+    # copies per stretched panel. Larger tiles retain the same corner radius.
+    # Background elements use explicit zero minimum sizes below.
+    def rounded(name, fill, edge, radius=8, tile=5):
+        horizontal,vertical=(tile,tile) if isinstance(tile,int) else tile
+        width,height=radius*2+horizontal,radius*2+vertical
+        image = tk.PhotoImage(master=root, width=width, height=height)
+        for y in range(height):
+            pixels=[];start=None
+            for x in range(width):
+                dx = max(radius - x, x - (width - radius - 1), 0)
+                dy = max(radius - y, y - (height - radius - 1), 0)
                 distance = math.hypot(dx, dy)
                 if distance <= radius:
-                    image.put(edge if distance > radius - 1 else fill, (x, y))
+                    if start is None:start=x
+                    pixels.append(edge if distance > radius - 1 else fill)
+            if pixels:image.put('{'+ ' '.join(pixels)+'}',(start,y))
         images.append(image)
         return image
-    normal = rounded('button', '#292b27', '#655b46')
-    hover = rounded('hover', '#37382e', '#b19764')
-    disabled = rounded('disabled', '#20252b', '#343b45')
-    primary = rounded('primary', '#c4a770', '#d1b579')
-    primary_hover = rounded('primary_hover', '#dfc38a', '#dfc38a')
-    field = rounded('field', '#252d38', '#46505c')
-    focus = rounded('focus', '#252d38', '#b19764')
+    normal = rounded('button', '#292b27', '#655b46', tile=(256,64))
+    hover = rounded('hover', '#37382e', '#b19764', tile=(256,64))
+    disabled = rounded('disabled', '#20252b', '#343b45', tile=(256,64))
+    primary = rounded('primary', '#c4a770', '#d1b579', tile=(256,64))
+    primary_hover = rounded('primary_hover', '#dfc38a', '#dfc38a', tile=(256,64))
+    field = rounded('field', '#252d38', '#46505c', tile=(256,64))
+    focus = rounded('focus', '#252d38', '#b19764', tile=(256,64))
     for name, image, active in [('GE.Button', normal, hover), ('GE.Primary', primary, primary_hover)]:
-        style.element_create(name, 'image', image, ('disabled', disabled), ('pressed', active), ('active', active), border=8, padding=0, sticky='nsew')
+        style.element_create(name, 'image', image, ('disabled', disabled), ('pressed', active), ('active', active), width=0,height=0,border=8, padding=0, sticky='nsew')
     for name, element in [('TButton', 'GE.Button'), ('Primary.TButton', 'GE.Primary')]:
         style.layout(name, [(element, {'sticky':'nswe', 'children':[('Button.padding', {'sticky':'nswe', 'children':[('Button.label', {'sticky':'nswe'})]})]})])
         style.configure(name, borderwidth=0, padding=(14, 8), background='#11151b')
         style.map(name,background=[('active','#11151b'),('!active','#11151b')])
-    style.element_create('GE.Field', 'image', field, ('focus', focus), border=8, padding=0, sticky='nsew')
+    style.element_create('GE.Field', 'image', field, ('focus', focus), width=0,height=0,border=8, padding=0, sticky='nsew')
     arrow=tk.PhotoImage(master=root,width=22,height=18)
     for i in range(5):
         for thickness in (0,1):
@@ -48,8 +55,8 @@ def install(root, style):
     style.element_create('GE.thumb', 'image', thumb, ('active', thumb_hover), border=3, padding=(0,8), sticky='nswe')
     style.layout('Vertical.TScrollbar', [('Vertical.Scrollbar.trough', {'sticky':'ns','children':[('GE.thumb', {'expand':'1','sticky':'nswe'})]})])
     style.configure('Vertical.TScrollbar', background='#171d25', troughcolor='#171d25', borderwidth=0, arrowsize=11, width=11)
-    panel = rounded('panel', '#1a2029', '#353e49', 8)
-    style.element_create('GE.Panel', 'image', panel, border=8, padding=0, sticky='nswe')
+    panel = rounded('panel', '#1a2029', '#353e49', 8, tile=256)
+    style.element_create('GE.Panel', 'image', panel, width=0,height=0,border=8, padding=0, sticky='nswe')
     style.layout('Panel.TFrame', [('GE.Panel', {'sticky':'nswe'})])
     style.configure('Panel.TFrame', borderwidth=0,background='#11151b')
     style.layout('FlatPanel.TFrame', [])
@@ -84,14 +91,14 @@ def install(root, style):
     style.configure('Panel.TCheckbutton',background='#1a2029',foreground='#e9e3d7',font=('Microsoft JhengHei UI',9),wraplength=260)
     style.map('Panel.TCheckbutton',background=[('active','#1a2029'),('!active','#1a2029')],foreground=[('disabled','#aca99f'),('!disabled','#e9e3d7')])
     # Replace the raised notebook tabs, including inner management tabs.
-    tab=rounded('tab','#171e27','#171e27',7)
-    tab_selected=rounded('tab_selected','#32352f','#78613e',7)
+    tab=rounded('tab','#171e27','#171e27',7,tile=(256,64))
+    tab_selected=rounded('tab_selected','#32352f','#78613e',7,tile=(256,64))
     def inset(image):
         result=tk.PhotoImage(master=root,width=image.width()+8,height=image.height()+6)
         root.tk.call(str(result),'copy',str(image),'-to',4,3)
         images.append(result);return result
-    tab=inset(tab);tab_selected=inset(tab_selected);tab_hover=inset(rounded("tab_hover","#242d36","#46505c",7))
-    style.element_create('GE.tab','image',tab,('selected',tab_selected),('active',tab_hover),border=8,padding=0,sticky='nswe')
+    tab=inset(tab);tab_selected=inset(tab_selected);tab_hover=inset(rounded("tab_hover","#242d36","#46505c",7,tile=(256,64)))
+    style.element_create('GE.tab','image',tab,('selected',tab_selected),('active',tab_hover),width=0,height=0,border=8,padding=0,sticky='nswe')
     style.layout('TNotebook.Tab',[('GE.tab',{'sticky':'nswe','children':[('Notebook.padding',{'sticky':'nswe','children':[('Notebook.label',{'sticky':'nswe'})]})]})])
     style.configure('TNotebook.Tab',padding=(17,9),borderwidth=0,focuscolor='#d1b579')
     style.map('TNotebook.Tab',background=[('selected','#11151b'),('!selected','#11151b')],foreground=[('selected','#ead3a2'),('!selected','#aca99f')],padding=[('selected',(17,9)),('!selected',(17,9))],expand=[('selected',(0,0,0,0)),('!selected',(0,0,0,0))])
