@@ -18,3 +18,6 @@
 2026-12-03 清除 2,420,414,522 bytes（約 2.25 GiB）：舊 build/dist、測試遊戲目錄、自我更新測試副本、舊 Railway CLI、一次性修改腳本、過期 log、Python 快取及已使用的部署暫存 SQL。沒有另建封存資料夾。
 
 玩家的更新備份及登入位於 Windows LocalAppData/GElandManager，與此專案分開；遊戲原廠備份也不在本次整理範圍。完整清理清單見 project-cleanup-20261203.json。
+
+- `installer/`：安裝程式腳本、釘選版本及官方繁體中文語系。
+- `dist/installer-0.5.4/`：已驗收安裝檔與雜湊及測試結果。

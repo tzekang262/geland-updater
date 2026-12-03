@@ -1,3 +1,11 @@
+## Windows 安裝檔（2026-12-03）
+
+[直接下載安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer)。下載後執行 GElandManager-Setup-0.5.4.exe，依畫面安裝即可；不需要先解壓縮。預設安裝到個人 LocalAppData/Programs/GElandManager，建立桌面及開始選單捷徑，完成畫面可直接啟動管理器。一般玩家免登入。
+
+下載入口由 Cloudflare 直接傳送固定官方安裝檔，玩家不會被重新導向 GitHub。[GitHub 備用下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.4/GElandManager-Setup-0.5.4.exe)。安裝檔內的程式與原正式 0.5.4 SHA 完全相同；管理器一鍵更新繼續替換同一安裝入口。解除安裝保留登入資料、遊戲檔案及備份。
+
+Windows 安裝流程 CI 47066038472 已驗證：首次安裝、中文捷徑目標、開始選單、正式 EXE 啟動、正常首次啟動不重複捷徑、重裝與解除安裝、既有資料保留。公開 Cloudflare 下載 HTTP 200、完整檔案大小及 SHA 已核對。詳細紀錄 docs/installer-0.5.4-verification.json。
+
 ## 2026-12-03 正式版 0.5.4
 
 [首次下載免安裝 ZIP](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.4/GElandManager-0.5.4.zip)，解壓後執行「GEland 漢化管理器.exe」。第一次正常啟動自動建立桌面捷徑並顯示通知；之後更新沿用相同入口，不重建捷徑或重複提示。設定保留手動「建立／修復桌面捷徑」。請先將解壓後的 EXE 放到要長期使用的位置。若自行搬動或刪除捷徑，可再使用手動修復。

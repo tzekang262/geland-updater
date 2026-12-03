@@ -1,3 +1,13 @@
+# 2026-12-03 安裝檔及直接下載已完成
+
+使用者反映「下載連結打不開」，已釐清不是 EXE 啟動失敗。新增繁體中文、per-user、Windows10+ x64 Inno Setup 安裝檔，主程式仍為原已簽章發布0.5.4 SHA f5b660785509f4b7bc5bc2af01ea17495d7934075251450d45ffae1af111dc7e，不重編或擅改已發布內容。安裝檔 SHA 234f97b0e037f4a3e6f9dc85d97a89d27e9bf3ffd4bc886673db76ccc951db07，19459508 bytes，GitHub manager-0.5.4 assets有Setup EXE與獨立SHA256SUMS-Setup.txt；本機 dist/installer-0.5.4保留。
+
+.github/workflows/installer.yml 從installer/release.json釘選官方版本/SHA下載，再用Inno編譯installer/GElandManager.iss。Windows CI 47066038472，來源322cb311547c746288ed5899c7f2f5d1bb176fd9：真實安裝/開始選單及桌面捷徑/--smoke-test/正常首次開啟不重複捷徑/重裝/解除安裝/玩家資料sentinel保留均通過。中文捷徑讀取必須使用scripts/read_shortcut.py原生IShellLinkW，WSH在英文Windows會把目標中文字回傳成問號。Installer以ASCII escaped JSON註冊desktop-shortcut.json並標示已通知，避免0.5.4第一次開啟再建立捷徑。安裝完成畫面通知玩家已建立桌面捷徑。未替使用者本機重新安裝，現用D:/GPT/漢化/GEland 漢化管理器.exe與桌面入口保持原位置。
+
+備用直接下載：https://geland-updater-api.tzekang262.workers.dev/download/installer。cloudflare/src/downloads.js 只允許固定官方repo/檔名，顯式驗證GitHub redirect白名單、size及非HTML，串流回傳attachment並cache，未傳送任何憑證。installer-release.js釘選已驗收安裝檔version/size/SHA。Node48通過。Worker e63fe372-0e18-40a8-856a-6f57e375a0e6部署；一般瀏覽器UA實測下載HTTP200、最終網址仍Cloudflare、SHA一致。Python urllib預設UA遇Cloudflare1010，不能據此判定一般瀏覽器下載失敗；未更改帳號防護設定。既有Client簽章catalog及manager_update0.5.4仍正常。
+
+未做安裝精靈截圖審查（computer-use不可用），已做實際Windows生命週期與公開下載驗收。docs/installer-0.5.4-verification.json為結果。後續新主程式版本需同步installer/release.json、重新執行installer.yml，公開資產完成後更新installer-release.js並測試/部署Worker；不要只改下載version而不換SHA/size。
+
 # 2026-12-03 專案資料夾已整理
 
 依使用者要求直接刪除不需要的開發產物，回收 2,420,414,522 bytes。只保留 dist/cloud-v0.5.4，目前固定中文入口原位置未搬動、SHA未變。runtime 僅留 production（授權設定）、github-cli、tools/gh.exe、original-inspection、最新版 smoke JSON；舊一次性腳本與測試副本已刪，請不要再依舊交接內 runtime 暫存路徑找檔案。正式原始碼、tests/scripts、packages 原始漢化包及遊戲實際目錄不變。舊版二進位可從 GitHub Releases 取得；目前程式回復備份仍在 LocalAppData。docs/PROJECT_LAYOUT.md 是目錄用途，docs/project-cleanup-20261203.json 是清理清單。
