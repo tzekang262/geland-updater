@@ -1,0 +1,14 @@
+{
+  "actual_version": "0.5.7",
+  "fixture_update_version": "0.5.8",
+  "live_backend_contacted": false,
+  "files_notes_target_px": [
+    156,
+    35
+  ],
+  "update_target_px": [
+    125,
+    38
+  ],
+  "font": "{Microsoft JhengHei UI} 9"
+}

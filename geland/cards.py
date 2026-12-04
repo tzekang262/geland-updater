@@ -36,15 +36,15 @@ class ReleaseCard(ttk.Frame):
         self.title.pack(side='left',anchor='w')
         if state:ttk.Label(header,text=state,style='Panel.TLabel',foreground='#e3998e' if ('下架' in state or '撤回' in state or '失敗' in state) else '#96c595' if '上架' in state else '#d1b579',font=('Microsoft JhengHei UI',9,'bold')).pack(side='right',padx=(8,0))
         self.author=ttk.Label(self,text='作者 · '+(release.get('author') or '授權作者'),style='Panel.TLabel',foreground='#d1b579',font=('Microsoft JhengHei UI',10),wraplength=220)
-        self.author.pack(anchor='w',pady=(7,3))
+        self.author.pack(anchor='w',pady=(5,5))
         names='、'.join(components.get(cid,{}).get('name',cid) for cid in release.get('components',{}))
         stamp=release.get('published_at') or release.get('created') or 0
         date=(('上架 ' if release.get('published_at') else '提交 ')+datetime.fromtimestamp(stamp,timezone(timedelta(hours=8))).strftime('%Y/%m/%d %H:%M:%S UTC+8')) if stamp else ''
         self.meta=ttk.Label(self,text='  ·  '.join(x for x in (date,names) if x),style='Panel.TLabel',foreground='#aca99f',font=('Microsoft JhengHei UI',9),wraplength=220)
         self.meta.pack(anchor='w')
         self.note=ttk.Label(self,text=release.get('notes') or '沒有發布備註。',style='Panel.TLabel',foreground='#e9e3d7',font=('Microsoft JhengHei UI',10),wraplength=220)
-        self.actions=ttk.Frame(self,style="FlatPanel.TFrame");self.actions.pack(fill="x",pady=(3,0))
-        self.toggle=ttk.Button(self.actions,text='備註 ▾',style='Quiet.TButton',command=self.toggle_note);self.toggle.pack(side='right',padx=(8,0))
+        self.actions=ttk.Frame(self,style="FlatPanel.TFrame");self.actions.pack(fill="x",pady=(8,0))
+        self.toggle=ttk.Button(self.actions,text='備註 ▾',style='CardAction.TButton',width=10,command=self.toggle_note);self.toggle.pack(side='right',padx=(8,0))
         def width_changed(width):
             width=max(160,width-28)
             wrap_label(self.meta,width);wrap_label(self.author,width)
@@ -74,17 +74,17 @@ class ReleaseCard(ttk.Frame):
             name=component['target'].split('/')[-1]
             text=name+'\n'+version['version']+' / '+version['author']+' · '+f"{version['size']/1048576:.1f} MB"
             var=tk.BooleanVar(value=False)
-            checkbox=ttk.Checkbutton(self.file_body,style='Panel.TCheckbutton',text=text,variable=var,command=lambda c=cid,v=vid,value=var:choose(c,v,value.get()))
-            checkbox.pack(anchor='w',fill='x',pady=(7,3))
+            checkbox=ttk.Checkbutton(self.file_body,style='File.Panel.TCheckbutton',text=text,variable=var,command=lambda c=cid,v=vid,value=var:choose(c,v,value.get()))
+            checkbox.pack(anchor='w',fill='x',pady=(5,5))
             if not component.get('publish_enabled',True) or version.get('withdrawn'):checkbox.state(['disabled'])
             self.file_variables.append((cid,vid,var));self.file_widgets.append(checkbox)
         self.toggle.pack_forget()
         self.note_heading=ttk.Label(self, text='更新備註',style='Panel.TLabel',foreground='#d1b579',font=('Microsoft JhengHei UI',10,'bold'))
-        self.files_toggle=ttk.Button(self.actions,text=f'檔案與備註（{len(self.file_variables)}） ▾',style='Quiet.TButton',command=self.toggle_files)
+        self.files_toggle=ttk.Button(self.actions,text=f'檔案與備註（{len(self.file_variables)}） ▾',style='CardAction.TButton',width=18,command=self.toggle_files)
         self.files_toggle.pack(side='left')
         available=[entry for entry,widget in zip(self.file_variables,self.file_widgets) if not widget.instate(['disabled'])]
         if len(available)>1:
-            self.select_all=ttk.Button(self.actions,text='全選檔案',style='Quiet.TButton',command=lambda:choose(None,available,True))
+            self.select_all=ttk.Button(self.actions,text='全選檔案',style='CardAction.TButton',command=lambda:choose(None,available,True))
             self.select_all.pack(side='left',padx=(8,0))
 
     def toggle_files(self):

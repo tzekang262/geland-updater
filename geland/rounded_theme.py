@@ -67,6 +67,15 @@ def install(root, style):
     style.layout('Quiet.TButton',[('Button.padding',{'sticky':'nswe','children':[('Button.label',{'sticky':'nswe'})]})])
     style.configure('Quiet.TButton',background='#1a2029',foreground='#d1b579',padding=(5,2),font=('Microsoft JhengHei UI',9))
     style.map('Quiet.TButton',background=[('active','#1a2029'),('!active','#1a2029')],foreground=[('active','#ead3a2')])
+    # Larger targets with the existing small font; draw backgrounds once only.
+    card_action=rounded('card_action','#252d38','#46505c',8,tile=(256,64))
+    card_hover=rounded('card_action_hover','#303943','#b19764',8,tile=(256,64))
+    style.element_create('GE.CardAction','image',card_action,('disabled',disabled),('active',card_hover),width=0,height=0,border=8,padding=0,sticky='nswe')
+    style.layout('CardAction.TButton',[('GE.CardAction',{'sticky':'nswe','children':[('Button.padding',{'sticky':'nswe','children':[('Button.label',{'sticky':'nswe'})]})]})])
+    style.configure('CardAction.TButton',background='#1a2029',foreground='#d1b579',padding=(15,10),font=('Microsoft JhengHei UI',9))
+    style.map('CardAction.TButton',foreground=[('disabled','#aca99f'),('active','#ead3a2')])
+    style.configure('Update.TButton',padding=(10,7),font=('Microsoft JhengHei UI',9))
+    style.configure('File.Panel.TCheckbutton',padding=(8,9),font=('Microsoft JhengHei UI',9))
     # Draw an explicit tick rather than the platform theme's ambiguous filled square.
     unchecked=rounded('unchecked','#18202a','#8993a0',6)
     checked=rounded('checked','#d1b579','#d1b579',6)

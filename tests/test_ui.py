@@ -119,6 +119,42 @@ class UITests(Fixture):
             self.app.render_update_notice()
             self.assertEqual(self.app.update_notice.winfo_manager(), "")
 
+    def test_update_badge_has_circle_artwork_and_is_hidden_for_current_version(self):
+        from geland import __version__
+        self.app.cat['manager_update']={'version':'99.0.0'}
+        self.app.render_update_notice();self.app.update_idletasks()
+        self.assertTrue(self.app.update_notice.cget('image'))
+        self.assertGreaterEqual(self.app.update_notice.winfo_reqheight(),36)
+        self.app.cat['manager_update']['version']=__version__
+        self.app.render_update_notice()
+        self.assertEqual(self.app.update_notice.winfo_manager(),'')
+
+    def test_update_badge_remains_visible_but_cannot_interrupt_busy_or_login(self):
+        self.app.cat['manager_update']={'version':'99.0.0'}
+        self.app.busy=True;self.app.update_auth_controls()
+        self.assertEqual(self.app.update_notice.winfo_manager(),'pack')
+        self.assertTrue(self.app.update_notice.instate(['disabled']))
+        self.app.busy=False;self.app.auth_pending=True;self.app.update_auth_controls()
+        self.assertTrue(self.app.update_notice.instate(['disabled']))
+        self.app.auth_pending=False;self.app.update_auth_controls()
+        self.assertFalse(self.app.update_notice.instate(['disabled']))
+
+    def test_files_notes_and_checkbox_have_larger_click_targets(self):
+        self.app.geometry('1060x820');self.app.update()
+        card=self.app.release_cards.cards[0];button=card.files_toggle
+        self.assertGreaterEqual(button.winfo_reqheight(),34)
+        self.assertLessEqual(button.winfo_reqheight(),54)
+        self.assertGreaterEqual(button.winfo_reqwidth(),140)
+        self.assertFalse(card.file_body.winfo_manager())
+        button.event_generate('<ButtonPress-1>',x=5,y=button.winfo_height()//2)
+        button.event_generate('<ButtonRelease-1>',x=5,y=button.winfo_height()//2)
+        self.app.update()
+        self.assertEqual(card.file_body.winfo_manager(),'pack')
+        self.assertEqual(card.note.winfo_manager(),'pack')
+        checkbox=card.file_widgets[0]
+        self.assertGreaterEqual(checkbox.winfo_reqheight(),40)
+        button.invoke();self.assertFalse(card.file_body.winfo_manager())
+
     def test_short_windows_keep_status_visible_and_settings_scrollable(self):
         page, canvas, content = next(p for p in self.app.scroll_pages if p[2] is self.app.settings)
         self.app.tabs.select(page)

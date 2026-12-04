@@ -90,7 +90,9 @@ class App(tk.Tk):
         brand = ttk.Frame(header); brand.pack(side="left")
         ttk.Label(brand, text="GEland", style="Gold.TLabel").pack(anchor="w")
         ttk.Label(brand, text="THE PIONEER'S ARCHIVE", foreground=MUTED, font=("Georgia", 8)).pack(anchor="w")
-        self.update_notice = ttk.Button(header, text="↑ 有新版", command=self.guard(self.manager_update))
+        from .update_badge import update_icon
+        self.update_icon=update_icon(self)
+        self.update_notice = ttk.Button(header, text="有新版", image=self.update_icon, compound="left", style="Update.TButton", command=self.guard(self.manager_update))
         self.identity = ttk.Label(header, text="玩家免登入", foreground=MUTED); self.identity.pack(side="right")
         ttk.Label(header, text="漢化管理器  /  " + __version__, foreground=MUTED).pack(side="right", padx=20)
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
@@ -676,6 +678,7 @@ class App(tk.Tk):
         if not hasattr(self, "login_buttons"):
             return
         idle = not self.busy and not self.auth_pending
+        self.render_update_notice()
         for provider, button in self.login_buttons.items():
             available = provider in self.auth_providers
             title = "Discord" if provider == "discord" else "Google"
@@ -1137,9 +1140,9 @@ class App(tk.Tk):
     def render_update_notice(self):
         update = (self.cat or {}).get("manager_update")
         if update and self.is_newer_manager(update.get("version")):
-            self.update_notice.configure(text="↑ 新版 " + update["version"], state="disabled" if self.busy else "normal")
+            self.update_notice.configure(text="新版 " + update["version"], state="disabled" if self.busy or self.auth_pending else "normal")
             if not self.update_notice.winfo_manager():
-                self.update_notice.pack(side="right", padx=(10, 0))
+                self.update_notice.pack(side="right", padx=(12, 0), before=self.identity)
         else:
             self.update_notice.pack_forget()
 
