@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-04",
+  "version": "0.5.6",
+  "source_commit": "02ba7eeecf6c335a532ee1d2d6c0a4fbae12f4a3",
+  "ci_run": 47315163282,
+  "python_tests": 135,
+  "python_skipped": 1,
+  "workers_tests": 48,
+  "installer_ci_run": 47316045513,
+  "installer_lifecycle": {
+    "uninstall": true,
+    "existing_data_preserved": true,
+    "install": true,
+    "frozen_startup": true,
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "installed_sha256": "5084c358afa5358699071478b56bb04ef45df55e45d2d8af4bad489aa8ef8413",
+    "version": "0.5.6",
+    "reinstall_no_duplicate": true,
+    "desktop_shortcut_current": true,
+    "start_menu": true
+  },
+  "in_place_update": {
+    "version": "0.5.6",
+    "fixed_entry_updated": true,
+    "frozen_gui_acknowledged": true,
+    "previous_version": "0.5.5",
+    "update_result": {
+      "ok": true,
+      "version": "0.5.6",
+      "backup": "C:\\Users\\KANG\\AppData\\Local\\GElandManager\\updates\\94a6f9043d82428482ced1cd580a4993\\previous.exe",
+      "target": "D:\\GPT\\漢化\\GEland 漢化管理器.exe",
+      "restarted": true
+    },
+    "completed": {
+      "ok": true,
+      "nonce": "69c39f58612144d0a4915f90b5c0294e",
+      "sha256": "5084c358afa5358699071478b56bb04ef45df55e45d2d8af4bad489aa8ef8413",
+      "completed_at": 1796380124.118752
+    },
+    "independent_comparison_not_integrated": true
+  },
+  "public_installer_download": {
+    "status": 200,
+    "size": 19462664,
+    "sha256": "78a5bd780a2c904b3ba9565e823f33c71fc4d3b3b58de6bac2573387b5e9812f",
+    "cloudflare_url_preserved": true
+  },
+  "live_install_preflight": {
+    "game_running_guard_passed": true,
+    "no_file_write_attempted": true,
+    "direct_install_recheck": "遊戲已啟動，本次未重做實機安裝；核心直接安裝測試由135項測試覆蓋。"
+  },
+  "dictionary_unchanged_during_final_verification": true,
+  "original_backup_unchanged": true,
+  "independent_comparison_not_integrated": true,
+  "worker_deployment": "53c65d80-c4ed-4af3-87b6-f4189ab5428f"
+}

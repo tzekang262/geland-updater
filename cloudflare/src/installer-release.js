@@ -1,2 +1,2 @@
-// CI 47071210994: installer lifecycle passed.
-export const installer={"version": "0.5.5", "size": 19463696, "sha256": "34a7d0db570c693cf3e0734a8e33e9a85391e77c87aeb6676ced66290e3ccc57"};
+// Official installer pinned only after Windows CI lifecycle verification.
+export const installer={"version": "0.5.6", "size": 19462664, "sha256": "78a5bd780a2c904b3ba9565e823f33c71fc4d3b3b58de6bac2573387b5e9812f"};
