@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-04",
+  "version": "0.5.7",
+  "source_commit": "aa2f76fffca3cb8a0752c0703399f79887d2360a",
+  "ci_run": 47365160206,
+  "installer_ci_run": 47366687928,
+  "python_tests": 138,
+  "python_skipped": 1,
+  "workers_tests": 48,
+  "layout": {
+    "actual_version": "0.5.7",
+    "fixture_update_version": "0.5.8",
+    "live_backend_contacted": false,
+    "files_notes_target_px": [
+      156,
+      35
+    ],
+    "update_target_px": [
+      125,
+      38
+    ],
+    "font": "{Microsoft JhengHei UI} 9"
+  },
+  "self_update": {
+    "date": "2026-12-04",
+    "old_version": "0.5.6",
+    "new_version": "0.5.7",
+    "source_signature_verified": true,
+    "official_download_sha256": "410e489073c927241ada68e1de7f4c485a94017f262bfae59f450df9702a70c2",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer": {
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "start_menu": true,
+    "frozen_startup": true,
+    "install": true,
+    "existing_data_preserved": true,
+    "desktop_shortcut_current": true,
+    "installed_sha256": "410e489073c927241ada68e1de7f4c485a94017f262bfae59f450df9702a70c2",
+    "uninstall": true,
+    "reinstall_no_duplicate": true,
+    "version": "0.5.7",
+    "anonymous_download_verified": true,
+    "setup_sha256": "9fbf67490b0c24ee76396d3a7e37f286ffa2c14e316a02e71e20d814479b6c26",
+    "setup_size": 19463920,
+    "download_url": "https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.7/GElandManager-Setup-0.5.7.exe",
+    "installer_ci_run": 47366687928
+  },
+  "public_download": {
+    "version": "0.5.7",
+    "status": 200,
+    "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+    "size": 19463920,
+    "sha256": "9fbf67490b0c24ee76396d3a7e37f286ffa2c14e316a02e71e20d814479b6c26",
+    "content_disposition": "attachment; filename=\"GElandManager-Setup-0.5.7.exe\"",
+    "trusted_catalog_sequence": 34,
+    "trusted_manager_version": "0.5.7"
+  },
+  "original_entry_updated": true,
+  "exe_sha256": "410e489073c927241ada68e1de7f4c485a94017f262bfae59f450df9702a70c2",
+  "oauth_provider_configuration_preserved": [
+    "discord",
+    "google"
+  ],
+  "game_files_modified": false
+}

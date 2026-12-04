@@ -1,5 +1,6 @@
 """Exercise a genuine legacy frozen helper against the current signed public release."""
 import argparse,json,os,shutil,subprocess,time,uuid
+from datetime import datetime,timezone,timedelta
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -37,7 +38,7 @@ def main():
  require(read_json(folder/'started.json')['sha256']==meta['sha256'],'Frozen UI acknowledgement missing');helper.wait(timeout=15)
  require(target.is_relative_to(ROOT/'runtime/public-update-acceptance'),'Test cleanup scope mismatch')
  subprocess.run(['powershell','-NoProfile','-Command',"Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $env:GELAND_E2E_EXPECTED_EXE } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"],env={**os.environ,'GELAND_E2E_EXPECTED_EXE':str(target)},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
- report={'date':'2026-12-03','old_version':a.old_version,'new_version':a.new_version,'source_signature_verified':True,'official_download_sha256':meta['sha256'],'actual_legacy_helper_used':not a.candidate_helper,'candidate_helper_used':a.candidate_helper,'backup_in_update_data_directory':Path(result['backup']).parent==folder,'retained_exited_parent_handle_tested':True,'new_frozen_ui_start_acknowledged':True,'old_backup_verified':True,'disposable_copy_only':True,'success':True}
+ report={'date':datetime.now(timezone(timedelta(hours=8))).date().isoformat(),'old_version':a.old_version,'new_version':a.new_version,'source_signature_verified':True,'official_download_sha256':meta['sha256'],'actual_legacy_helper_used':not a.candidate_helper,'candidate_helper_used':a.candidate_helper,'backup_in_update_data_directory':Path(result['backup']).parent==folder,'retained_exited_parent_handle_tested':True,'new_frozen_ui_start_acknowledged':True,'old_backup_verified':True,'disposable_copy_only':True,'success':True}
  atomic_json(ROOT/('docs/public-self-update-'+a.new_version+'-verification.json'),report);print(json.dumps(report))
 
 if __name__=='__main__':main()

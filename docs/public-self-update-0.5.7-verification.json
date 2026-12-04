@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-04",
+  "old_version": "0.5.6",
+  "new_version": "0.5.7",
+  "source_signature_verified": true,
+  "official_download_sha256": "410e489073c927241ada68e1de7f4c485a94017f262bfae59f450df9702a70c2",
+  "actual_legacy_helper_used": false,
+  "candidate_helper_used": true,
+  "backup_in_update_data_directory": true,
+  "retained_exited_parent_handle_tested": true,
+  "new_frozen_ui_start_acknowledged": true,
+  "old_backup_verified": true,
+  "disposable_copy_only": true,
+  "success": true
+}

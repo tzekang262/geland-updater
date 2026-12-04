@@ -1,0 +1,17 @@
+{
+  "normal_first_launch_no_duplicate_shortcut": true,
+  "start_menu": true,
+  "frozen_startup": true,
+  "install": true,
+  "existing_data_preserved": true,
+  "desktop_shortcut_current": true,
+  "installed_sha256": "410e489073c927241ada68e1de7f4c485a94017f262bfae59f450df9702a70c2",
+  "uninstall": true,
+  "reinstall_no_duplicate": true,
+  "version": "0.5.7",
+  "anonymous_download_verified": true,
+  "setup_sha256": "9fbf67490b0c24ee76396d3a7e37f286ffa2c14e316a02e71e20d814479b6c26",
+  "setup_size": 19463920,
+  "download_url": "https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.7/GElandManager-Setup-0.5.7.exe",
+  "installer_ci_run": 47366687928
+}

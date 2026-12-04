@@ -1,2 +1,2 @@
 // Official installer pinned only after Windows CI lifecycle verification.
-export const installer={"version": "0.5.6", "size": 19462664, "sha256": "78a5bd780a2c904b3ba9565e823f33c71fc4d3b3b58de6bac2573387b5e9812f"};
+export const installer={"version": "0.5.7", "size": 19463920, "sha256": "9fbf67490b0c24ee76396d3a7e37f286ffa2c14e316a02e71e20d814479b6c26"};

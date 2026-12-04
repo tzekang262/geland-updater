@@ -1,3 +1,15 @@
+## 2026-12-04 正式版 0.5.7：更新提醒與操作點擊區
+
+[下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer) · [GitHub 備用下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.7/GElandManager-Setup-0.5.7.exe)
+
+偵測到管理器新版時，右上角顯示圓形驚嘆號與新版按鈕，點擊後沿用驗簽更新及自動重啟流程；已是最新版時隱藏提醒，登入或其他作業進行時暫停更新按鈕。版本卡片的「檔案與備註」、備註、全選與檔案選取列擴大點擊區，維持原有字級；本機檔案與備註按鈕約156×35像素。
+
+保留0.5.6的安裝前自動核對修正。低於0.5.6的舊EXE不會因新版發布自行修復，請先從設定檢查管理器更新。
+
+138項Python測試（1項既有條件略過）、48項Workers測試及Windows CI通過；0.5.6升級0.5.7、原位置替換、自動重新啟動、安裝/重裝/解除安裝、桌面捷徑與公開下載SHA驗收通過。證據見 docs/acceptance-0.5.7.json。預覽圖的0.5.8僅為更新通知測試資料，並非已發布版本。
+
+以下保留歷史版本紀錄。
+
 ## 2026-12-03 正式版 0.5.5：視窗縮放效能修正
 
 [下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer)。已安裝的管理器可一鍵更新，桌面入口維持相同位置。

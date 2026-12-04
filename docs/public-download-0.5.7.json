@@ -1,0 +1,10 @@
+{
+  "version": "0.5.7",
+  "status": 200,
+  "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+  "size": 19463920,
+  "sha256": "9fbf67490b0c24ee76396d3a7e37f286ffa2c14e316a02e71e20d814479b6c26",
+  "content_disposition": "attachment; filename=\"GElandManager-Setup-0.5.7.exe\"",
+  "trusted_catalog_sequence": 34,
+  "trusted_manager_version": "0.5.7"
+}
