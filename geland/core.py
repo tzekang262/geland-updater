@@ -503,9 +503,21 @@ class Installer:
             known = [v for v in self.catalog["versions"] if v["component"] == cid
                      and not v.get("withdrawn") and self.build in v["game_builds"]
                      and v["sha256"] == digest]
-            require(len(known) == 1,
-                    "安裝前自動檢查：目前檔案與安裝紀錄不符，且無法辨識為相容的已發布版本。"
-                    "可能曾手動更換檔案；已停止安裝以保護原廠備份，不是要求先按檢查按鈕。")
+            if len(known) != 1:
+                # Replacing a user-owned overlay needs no claim about its author or
+                # compatibility. The signed, immutable numbered original must still
+                # be present; the actual overlay bytes are journalled for rollback.
+                require(cid in selected and digest is not None and self.removes_overlay(cid),
+                        "安裝前自動檢查：無法識別本機元件。僅能在原廠底檔完整時替換已選取的覆蓋檔；"
+                        "請將需要替換的元件加入待安裝，或確認原廠遊戲檔案完整。")
+                require(0 < target.stat().st_size <= MAX_FILE, "本機覆蓋檔大小異常，停止安裝")
+                self.checked_source(cid)
+                original = self.original(cid)
+                if original.exists():
+                    require(file_hash(original) == self.original_hash(cid), "原廠備份損壞")
+                state["components"][cid] = "local-unverified-" + digest
+                state["hashes"][cid] = digest
+                continue
             version = known[0]
             policy = self.catalog.get("policies", {}).get(version.get("validation_policy_id"), self.catalog["components"][cid])
             validate_ipf(target.read_bytes(), policy)
@@ -548,7 +560,7 @@ class Installer:
             target = self.target(cid)
             require(target.is_file() or not target.exists() and self.removes_overlay(cid), "目標原廠元件不存在；停止安裝")
             digest = file_hash(target) if target.exists() else None
-            expected = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) else self.original_hash(cid)
+            expected = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) and digest is None else self.original_hash(cid)
             require(digest == expected, "原檔來源未知或遭修改，無法建立安全備份")
             self.ensure_original(cid, digest)
             if digest is not None:

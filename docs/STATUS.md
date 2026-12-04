@@ -1,3 +1,9 @@
+## 2026-12-05 修正 0.5.8：可替換其他作者的既有漢化
+
+安裝已選取的覆蓋元件時，不再要求本機舊漢化必須存在於發布清單。原廠遊戲指紋及編號底檔仍須通過簽章清單中的雜湊驗證；本機覆蓋檔只存成交易回復資料，不當成原廠備份。下載或替換失敗會保留或還原原來檔案。未選取替換的未知元件仍不能混用。
+
+原廠底檔、遊戲 EXE、語系設定不修改。也處理相同檔案以多版本發布，以及 dictionary.ipf 恰為原廠內容的安裝情況。本段發布與測試狀態以 docs/acceptance-0.5.8.json 為準。
+
 ## 2026-12-04 正式版 0.5.7：更新提醒與操作點擊區
 
 [下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer) · [GitHub 備用下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.7/GElandManager-Setup-0.5.7.exe)
