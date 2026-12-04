@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-05",
+  "version": "0.5.8",
+  "signed_production_catalog": true,
+  "real_ipf_disposable_copy": true,
+  "unpublished_overlay_sha256": "2c77318123fbc5c4b6da2fb615e21df556d126161dee52da45a879abe62b9d5e",
+  "new_translation_sha256": "3e271e03b36d519af0be764545633fe0917006c0623af12dce8dd9c67db6ed16",
+  "replaced_unrecognized_overlay": true,
+  "exact_old_bytes_saved": true,
+  "post_write_failure_rolled_back": true,
+  "english_restore_removed_overlay": true,
+  "original_backup_is_numbered_official_file": true,
+  "live_game_files_modified": false,
+  "game_display_tested": false
+}
