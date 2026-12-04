@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-05",
+  "version": "0.5.8",
+  "source_commit": "4b6d69dba746a96aa70ce1a0cceff1c0081ce0a7",
+  "ci_run": 47381481853,
+  "python_tests": 146,
+  "workers_tests": 48,
+  "new_manual_overlay_tests": 8,
+  "real_ipf": {
+    "date": "2026-12-05",
+    "version": "0.5.8",
+    "signed_production_catalog": true,
+    "real_ipf_disposable_copy": true,
+    "unpublished_overlay_sha256": "2c77318123fbc5c4b6da2fb615e21df556d126161dee52da45a879abe62b9d5e",
+    "new_translation_sha256": "3e271e03b36d519af0be764545633fe0917006c0623af12dce8dd9c67db6ed16",
+    "replaced_unrecognized_overlay": true,
+    "exact_old_bytes_saved": true,
+    "post_write_failure_rolled_back": true,
+    "english_restore_removed_overlay": true,
+    "original_backup_is_numbered_official_file": true,
+    "live_game_files_modified": false,
+    "game_display_tested": false
+  },
+  "self_update": {
+    "date": "2026-12-05",
+    "old_version": "0.5.7",
+    "new_version": "0.5.8",
+    "source_signature_verified": true,
+    "official_download_sha256": "8b0f6c5a54d70fd3843cbc438e0365a1b51b64e3465b4898c40410d2a843f869",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer": {
+    "installed_sha256": "8b0f6c5a54d70fd3843cbc438e0365a1b51b64e3465b4898c40410d2a843f869",
+    "start_menu": true,
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "frozen_startup": true,
+    "desktop_shortcut_current": true,
+    "reinstall_no_duplicate": true,
+    "existing_data_preserved": true,
+    "uninstall": true,
+    "version": "0.5.8",
+    "install": true,
+    "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+    "status": 200,
+    "anonymous": true,
+    "browser_user_agent": true,
+    "size": 19464887,
+    "sha256": "9a7c214959312fedfbf87b6bc40bd48739f949495301b69573bf57a32a769679",
+    "installer_ci_run": 47382155423
+  },
+  "original_entry": {
+    "version": "0.5.8",
+    "tk_started": true,
+    "menu": [
+      "漢化管理",
+      "其他工具",
+      "設定"
+    ],
+    "windows_drop_hook_enabled": true,
+    "production_api_configured": true,
+    "frozen": true
+  },
+  "worker_deployment": "99682879-512d-4697-9d9a-96d74db96483",
+  "affected_player_machine_tested": false
+}

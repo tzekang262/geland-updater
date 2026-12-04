@@ -1,0 +1,19 @@
+{
+  "installed_sha256": "8b0f6c5a54d70fd3843cbc438e0365a1b51b64e3465b4898c40410d2a843f869",
+  "start_menu": true,
+  "normal_first_launch_no_duplicate_shortcut": true,
+  "frozen_startup": true,
+  "desktop_shortcut_current": true,
+  "reinstall_no_duplicate": true,
+  "existing_data_preserved": true,
+  "uninstall": true,
+  "version": "0.5.8",
+  "install": true,
+  "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+  "status": 200,
+  "anonymous": true,
+  "browser_user_agent": true,
+  "size": 19464887,
+  "sha256": "9a7c214959312fedfbf87b6bc40bd48739f949495301b69573bf57a32a769679",
+  "installer_ci_run": 47382155423
+}

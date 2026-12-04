@@ -1,3 +1,13 @@
+## 2026-12-05 正式版 0.5.8：直接覆蓋其他作者的舊漢化
+
+[下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer) · [GitHub 備用下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.8/GElandManager-Setup-0.5.8.exe)
+
+已選取的漢化覆蓋檔可直接替換，不要求本機舊檔存在於發布清單，也不用先裝指定上一版。原廠底檔仍須符合已驗簽的遊戲指紋；舊漢化只作交易回復備份，不會覆蓋原廠備份。未選取替換的未知元件仍不允許混用。
+
+Windows 146項Python測試、48項Workers測試通過。真實IPF隔離副本驗證未知舊漢化替換、寫入失敗還原及英文還原；0.5.7→0.5.8簽章更新與自動重啟通過。安裝、重裝、解除安裝、中文捷徑與匿名公開下載SHA皆已驗證。本機固定入口已更新，回報玩家的電腦尚未實測。詳見 docs/acceptance-0.5.8.json。
+
+以下保留歷史版本紀錄。
+
 ## 2026-12-04 正式版 0.5.7：更新提醒與操作點擊區
 
 [下載最新安裝檔](https://geland-updater-api.tzekang262.workers.dev/download/installer) · [GitHub 備用下載](https://github.com/tzekang262/geland-updater/releases/download/manager-0.5.7/GElandManager-Setup-0.5.7.exe)
