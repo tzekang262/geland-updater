@@ -567,7 +567,7 @@ class App(tk.Tk):
         self.install_button.state(['!disabled'] if selected and not self.cart_invalid else ['disabled'])
 
     def require_catalog(self):
-        require(self.cat is not None, "請先檢查並驗證版本清單")
+        require(self.cat is not None, "版本清單尚未載入，請稍候或重新連線；不需要先檢查目前安裝版本")
         require(self.path_var.get(), "請選擇遊戲目錄")
 
     def inspect_game(self):
@@ -599,7 +599,7 @@ class App(tk.Tk):
             return Installer(root, latest).install(base, selected, self.client.fetch, overrides)
         def done(changed):
             self.render_components(); self.status.set("安裝完成，更新 " + str(len(changed)) + " 個元件；未勾選元件已保留。")
-        self.job("驗證相容性、下載與備份後安裝…", work, done)
+        self.job("自動辨識目前檔案、驗證相容性、備份後安裝…", work, done)
 
     def restore(self):
         self.require_catalog()

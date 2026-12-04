@@ -463,6 +463,9 @@ class Installer:
             self.recover()
             state = self.state()
             require(state["build"] == self.build or not state["components"], "遊戲已更新；原有漢化狀態需管理者確認")
+            # Refresh from actual bytes on every Install click. A persisted state is
+            # a record, not proof that a manually replaced file is still that version.
+            state = self.preflight(state, selected)
             plan = resolve(self.catalog, release_id, selected, self.build, state["components"], overrides)
             staged = {}
             for cid, v in plan.items():
@@ -480,7 +483,41 @@ class Installer:
                 new["components"][cid] = plan[cid]["id"]
                 new["hashes"][cid] = plan[cid]["sha256"]
             self.transact(staged, state, new)
+            if not staged:
+                atomic_json(self.state_path, new)
             return list(staged)
+
+    def preflight(self, state, selected):
+        state = json.loads(json.dumps(state))
+        for cid in set(selected) | set(state["components"]):
+            target = self.target(cid)
+            digest = file_hash(target) if target.is_file() else None
+            recorded = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) else self.original_hash(cid)
+            if digest == recorded:
+                continue
+            if digest == self.original_hash(cid) or digest is None and self.removes_overlay(cid):
+                # Manual English restoration: no previous translation is required.
+                state["components"].pop(cid, None)
+                state["hashes"].pop(cid, None)
+                continue
+            known = [v for v in self.catalog["versions"] if v["component"] == cid
+                     and not v.get("withdrawn") and self.build in v["game_builds"]
+                     and v["sha256"] == digest]
+            require(len(known) == 1,
+                    "安裝前自動檢查：目前檔案與安裝紀錄不符，且無法辨識為相容的已發布版本。"
+                    "可能曾手動更換檔案；已停止安裝以保護原廠備份，不是要求先按檢查按鈕。")
+            version = known[0]
+            policy = self.catalog.get("policies", {}).get(version.get("validation_policy_id"), self.catalog["components"][cid])
+            validate_ipf(target.read_bytes(), policy)
+            # A translated file must never become the original backup.
+            original = self.original(cid)
+            if original.exists():
+                require(file_hash(original) == self.original_hash(cid), "原廠備份損壞")
+            else:
+                self.checked_source(cid)
+            state["components"][cid] = version["id"]
+            state["hashes"][cid] = digest
+        return state
 
     def restore(self, selected):
         with self.lock():
