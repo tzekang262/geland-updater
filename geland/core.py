@@ -577,3 +577,11 @@ class Installer:
         except BaseException:
             self.recover()
             raise
+        # The numbered map replaces an original archive. Keep its verified
+        # original backup, but discard the completed transaction's extra copy.
+        # Cleanup failure must not turn a committed installation into a failure.
+        if "map" in staged:
+            try:
+                no_links(transaction / "map.ipf").unlink(missing_ok=True)
+            except OSError:
+                pass
