@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-08",
+  "version": "0.5.9",
+  "source_commit": "f409723621ad8ea60ff21dd3b6a95f3c0679aea8",
+  "ci_run": 48064826058,
+  "installer_ci_run": 48098273454,
+  "python_tests_run": 150,
+  "python_tests_skipped": 1,
+  "workers_tests_passed": 48,
+  "map_retention_regressions": 4,
+  "map_isolated": {
+    "checks": {
+      "manager_direct_ipf_import": true,
+      "first_map_install": true,
+      "completed_map_transaction_removed": true,
+      "original_backup_verified": true,
+      "same_version_not_redownloaded": true,
+      "restore_replaces_numbered_map_not_delete": true,
+      "bad_download_preserves_original": true,
+      "write_failure_rolls_back": true,
+      "game_running_blocked": true,
+      "reinstall_after_restore": true,
+      "original_backup_not_overwritten": true,
+      "repeated_map_install_keeps_one_original_backup": true,
+      "text_untouched": true,
+      "protected_resource_hash_enforced": true
+    },
+    "all_passed": true,
+    "game_directory_written": false,
+    "game_visual_tested": false,
+    "ipf_sha256": "8523eac343dfa913594bca1bff47db57e14f2f4e2a406e109ccf6716aedbfbb8"
+  },
+  "self_update": {
+    "date": "2026-12-08",
+    "old_version": "0.5.8",
+    "new_version": "0.5.9",
+    "source_signature_verified": true,
+    "official_download_sha256": "03514a10608899cae99af3131f5cf6e20b6aec0b1124e50d00d2fb2f3abaf101",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer": {
+    "start_menu": true,
+    "uninstall": true,
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "frozen_startup": true,
+    "version": "0.5.9",
+    "desktop_shortcut_current": true,
+    "install": true,
+    "installed_sha256": "03514a10608899cae99af3131f5cf6e20b6aec0b1124e50d00d2fb2f3abaf101",
+    "existing_data_preserved": true,
+    "reinstall_no_duplicate": true
+  },
+  "public_installer": {
+    "version": "0.5.9",
+    "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+    "status": 200,
+    "anonymous": true,
+    "browser_user_agent": true,
+    "size": 19465061,
+    "sha256": "67286edf5a92c85eb9e04c96a38bf61e9270203d05c399a6a0c1ec884d126a43"
+  },
+  "map_upload": {
+    "upload_id": "2c8e8f6a-416a-439e-a9d6-dae648a8a708",
+    "sha256": "8523eac343dfa913594bca1bff47db57e14f2f4e2a406e109ccf6716aedbfbb8",
+    "formal_upload_passed": true,
+    "github_actions_validation_passed": true,
+    "validated_resources": 196,
+    "run_id": 48098548488,
+    "private_staging_deleted": true,
+    "public_map_release_created": false
+  },
+  "worker_deployment": "a29b3d6b-e064-48fe-ad3e-ead78385f144",
+  "actual_game_files_modified": false,
+  "game_map_display_tested": false,
+  "public_map_release_published": false
+}

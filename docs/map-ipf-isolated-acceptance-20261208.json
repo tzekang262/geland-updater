@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "manager_direct_ipf_import": true,
+    "first_map_install": true,
+    "completed_map_transaction_removed": true,
+    "original_backup_verified": true,
+    "same_version_not_redownloaded": true,
+    "restore_replaces_numbered_map_not_delete": true,
+    "bad_download_preserves_original": true,
+    "write_failure_rolls_back": true,
+    "game_running_blocked": true,
+    "reinstall_after_restore": true,
+    "original_backup_not_overwritten": true,
+    "repeated_map_install_keeps_one_original_backup": true,
+    "text_untouched": true,
+    "protected_resource_hash_enforced": true
+  },
+  "all_passed": true,
+  "game_directory_written": false,
+  "game_visual_tested": false,
+  "ipf_sha256": "8523eac343dfa913594bca1bff47db57e14f2f4e2a406e109ccf6716aedbfbb8"
+}
