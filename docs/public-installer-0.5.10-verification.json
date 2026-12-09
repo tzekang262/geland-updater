@@ -1,0 +1,9 @@
+{
+  "version": "0.5.10",
+  "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+  "status": 200,
+  "anonymous": true,
+  "browser_user_agent": true,
+  "size": 19467190,
+  "sha256": "5f62ccf0827f061229c048c2aa06f7a93e3164a6bf5a83f052e3d96426a2f090"
+}

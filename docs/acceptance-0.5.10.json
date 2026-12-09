@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-09",
+  "version": "0.5.10",
+  "source_commit": "087b9a2ef1ff054bdc327198ae99e8947ffaf9f3",
+  "ci_run": 48256458439,
+  "installer_ci_run": 48257339079,
+  "python_tests_run": 157,
+  "python_tests_skipped": 1,
+  "workers_tests_passed": 48,
+  "new_regression_tests": 7,
+  "actual_game_files_modified": false,
+  "game_visual_tested": false,
+  "worker_deployment": "cfac3433-28c5-4cc9-985c-508581dfce75",
+  "isolated_game_transition": {
+    "version": "0.5.10",
+    "actual_old_state_reproduced": true,
+    "current_game_build": "SEA-284270-20261209",
+    "old_state_build": "SEA-284270-20261202",
+    "install_restore_reinstall": true,
+    "real_game_directory_written": false,
+    "game_visual_tested": false
+  },
+  "self_update": {
+    "date": "2026-12-09",
+    "old_version": "0.5.9",
+    "new_version": "0.5.10",
+    "source_signature_verified": true,
+    "official_download_sha256": "e1789c8417575197ba946b13b985c757577a4210697ae7fb22fbcfad7f7189f8",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer": {
+    "start_menu": true,
+    "uninstall": true,
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "frozen_startup": true,
+    "existing_data_preserved": true,
+    "version": "0.5.10",
+    "installed_sha256": "e1789c8417575197ba946b13b985c757577a4210697ae7fb22fbcfad7f7189f8",
+    "reinstall_no_duplicate": true,
+    "install": true,
+    "desktop_shortcut_current": true
+  },
+  "public_installer": {
+    "version": "0.5.10",
+    "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+    "status": 200,
+    "anonymous": true,
+    "browser_user_agent": true,
+    "size": 19467190,
+    "sha256": "5f62ccf0827f061229c048c2aa06f7a93e3164a6bf5a83f052e3d96426a2f090"
+  }
+}
