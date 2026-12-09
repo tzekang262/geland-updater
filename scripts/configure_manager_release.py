@@ -43,7 +43,9 @@ def main():
   path=home/'manager-catalog-candidate.json';path.write_text(json.dumps(cat,ensure_ascii=False),'utf-8')
   subprocess.run(['node','--input-type=module','-e',"import fs from 'node:fs';import {checkCatalog} from './cloudflare/src/catalog.js';checkCatalog(JSON.parse(fs.readFileSync(process.argv[1],'utf8')));",str(path)],cwd=ROOT,check=True,capture_output=True)
   q=lambda value:"'"+str(value).replace("'","''")+"'";mutation=secrets.token_hex(16)
-  query="UPDATE settings SET value="+q(json.dumps(cat,ensure_ascii=False))+",revision=revision+1,mutation="+q(mutation)+" WHERE key='catalog' AND revision="+str(row['revision'])+";\n"
+  # Patch only update metadata; a full catalog literal can exceed D1's SQL limit
+  # once several historical resource-validation policies have accumulated.
+  query="UPDATE settings SET value=json_set(value,'$.manager_update',json("+q(json.dumps(update,ensure_ascii=False))+"),'$.sequence',json_extract(value,'$.sequence')+1),revision=revision+1,mutation="+q(mutation)+" WHERE key='catalog' AND revision="+str(row['revision'])+";\n"
   query+="INSERT INTO audit(time,uid,action,detail) SELECT "+str(int(time.time()))+",'operator-deployment','manager-update.bootstrap',"+q(json.dumps({'version':version,'sha256':digest,'ci_run':run['id'],'release_id':release['id']}))+" WHERE EXISTS(SELECT 1 FROM settings WHERE key='catalog' AND mutation="+q(mutation)+");"
   path=home/'pin-manager-update.sql';path.write_text(query,'utf-8');sql('--file',str(path))
   if sql('--command',"SELECT mutation FROM settings WHERE key='catalog'")[0]['results'][0]['mutation']==mutation:
