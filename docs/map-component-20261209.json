@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-09",
+  "map_policy_updated": true,
+  "changed_immutable_resources": 2,
+  "all_map_resources": 196,
+  "new_game_build": "SEA-284270-20261209",
+  "old_builds_versions_policies_preserved": true,
+  "sequence": 41,
+  "requires_new_exe": false,
+  "public_translation_release_created": false,
+  "isolated_file_install_restore_passed": true,
+  "real_game_visual_tested": false
+}

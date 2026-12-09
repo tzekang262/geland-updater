@@ -427,6 +427,7 @@ class App(tk.Tk):
             self.auth_providers = set(health.get("providers", [])); self.auth_checked = True
             self.update_auth_controls()
             self.cat = cat
+            self.apply_publication_defaults()
             self.render_update_notice()
             authors = sorted({r["author"] for r in cat["releases"] if not r["withdrawn"]})
             self.author_box["values"] = ["全部作者"] + authors
@@ -898,8 +899,11 @@ class App(tk.Tk):
         if not self.cat or not hasattr(self,'pub_vars'):return
         from .publishing_defaults import publication_defaults
         defaults=publication_defaults(self.cat,self.user or {},self.path_var.get(),imported_version,reserved_ids=[p["id"] for p in self.publications])
+        previous=getattr(self,'pub_automatic_defaults',{})
         for key,value in defaults.items():
-            if not self.pub_vars[key].get() or key=='id' and imported_version:self.pub_vars[key].set(value)
+            current=self.pub_vars[key].get()
+            if not current or current==previous.get(key) or key=='id' and imported_version:self.pub_vars[key].set(value)
+        self.pub_automatic_defaults=defaults
         self.pub_auto_label.configure(text="遊戲版本："+(self.pub_vars['game_builds'].get() or "尚未登錄，完成遊戲版本設定後即可發布")+"  ·  未更新元件自動沿用相容版本")
 
     def pick_bundle(self):

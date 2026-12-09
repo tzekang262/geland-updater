@@ -462,7 +462,6 @@ class Installer:
             self.check()
             self.recover()
             state = self.state()
-            require(state["build"] == self.build or not state["components"], "遊戲已更新；原有漢化狀態需管理者確認")
             # Refresh from actual bytes on every Install click. A persisted state is
             # a record, not proof that a manually replaced file is still that version.
             state = self.preflight(state, selected)
@@ -489,11 +488,15 @@ class Installer:
 
     def preflight(self, state, selected):
         state = json.loads(json.dumps(state))
+        changed_build = state["build"] != self.build
         for cid in set(selected) | set(state["components"]):
             target = self.target(cid)
             digest = file_hash(target) if target.is_file() else None
             recorded = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) else self.original_hash(cid)
-            if digest == recorded:
+            compatible_record = any(v["id"] == state["components"].get(cid)
+                                    and not v.get("withdrawn") and self.build in v["game_builds"]
+                                    for v in self.catalog["versions"])
+            if digest == recorded and (not changed_build or cid not in state["components"] or compatible_record):
                 continue
             if digest == self.original_hash(cid) or digest is None and self.removes_overlay(cid):
                 # Manual English restoration: no previous translation is required.

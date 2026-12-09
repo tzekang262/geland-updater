@@ -6,11 +6,21 @@ from .core import detect_build
 
 def publication_defaults(cat,user,path='',imported_version=None,reserved_ids=()):
     releases=[r for r in cat.get('releases',[]) if not r.get('withdrawn')]
+    detected = None
+    if path:
+        try: detected = detect_build(path,cat)
+        except Exception: releases=[]
+    if detected:
+        versions_by_id={v['id']:v for v in cat.get('versions',[]) if not v.get('withdrawn')}
+        releases=[r for r in releases if r['components'] and all(
+            vid in versions_by_id and detected in versions_by_id[vid]['game_builds']
+            for vid in r['components'].values()) and len({versions_by_id[vid]['compatibility']
+            for vid in r['components'].values()})==1]
     base=max(releases,key=lambda r:(r.get('published_at',0),r['id'])) if releases else None
     versions=[v for v in cat.get('versions',[]) if base and v['id'] in base['components'].values()]
     builds=set.intersection(*(set(v['game_builds']) for v in versions)) if versions else {b['id'] for b in cat.get('game_builds',[])}
     if path:
-        try: builds &= {detect_build(path,cat)}
+        try: builds &= {detected} if detected else set()
         except Exception: builds=set()
     group={v['compatibility'] for v in versions}
     compatibility=next(iter(group)) if len(group)==1 else 'GEland-'+next(iter(builds)) if len(builds)==1 else ''
