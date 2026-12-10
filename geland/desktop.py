@@ -329,7 +329,10 @@ class App(tk.Tk):
         return call
 
     def build_player(self):
-        hero = tk.Canvas(self.player, height=86, bg="#171d25", highlightthickness=0)
+        self.player_options_toggle=self.button(self.player,"遊戲目錄與版本篩選 ▾",self.toggle_player_options)
+        self.player_options_toggle.pack_configure(side="top",anchor="w",pady=(0,10))
+        self.player_options=ttk.Frame(self.player)
+        hero = tk.Canvas(self.player_options, height=86, bg="#171d25", highlightthickness=0)
         hero.pack(fill="x", pady=(0, 12))
         hero_edges=[hero.create_polygon(0,0,0,0,0,0,0,0,outline='#34332f',fill='') for _ in range(2)]
         hero_heading=hero.create_text(0,19,text='GRANADO ESPADA  ·  LOCALIZATION',fill=GOLD,font=('Georgia',9))
@@ -340,7 +343,7 @@ class App(tk.Tk):
             for item,x in zip(hero_edges,(0,w)):hero.coords(item,x-110,0,x,-110,x+110,0,x,110)
             hero.coords(hero_heading,w/2,19);hero.coords(hero_title,w/2,49);hero.coords(hero_left,w/2-125,79,w/2-18,79);hero.coords(hero_diamond,w/2,79);hero.coords(hero_right,w/2+18,79,w/2+125,79)
         hero.bind("<Configure>", draw_hero)
-        controls = ttk.Frame(self.player, style="Panel.TFrame", padding=16); controls.pack(fill="x", pady=(0, 15))
+        controls = ttk.Frame(self.player_options, style="Panel.TFrame", padding=16); controls.pack(fill="x", pady=(0, 15))
         # Bounded author field; the useful path and release fields receive remaining width.
         controls.columnconfigure(0, weight=1)
         controls.columnconfigure(1, weight=2)
@@ -360,7 +363,7 @@ class App(tk.Tk):
         self.button(releases, "重新整理漢化版本", self.refresh)
         ttk.Label(controls,text="篩選或快速展開不會加入待安裝；勾選檔案才會加入，並不會立即下載。",style="Panel.TLabel",foreground=MUTED,font=("Microsoft JhengHei UI",9),wraplength=700).grid(row=4,column=0,columnspan=2,sticky="w",pady=(7,0))
         self.release_cards = CardGrid(self.player)
-        local_tools=ttk.Frame(self.player);local_tools.pack(fill="x",pady=(0,10))
+        local_tools=ttk.Frame(self.player);self.player_local_tools=local_tools;local_tools.pack(fill="x",pady=(0,10))
         self.build_label=ttk.Label(local_tools,text="本機狀態尚未讀取",foreground=MUTED,font=("Microsoft JhengHei UI",9));self.build_label.pack(side="left",padx=(0,10))
         self.button(local_tools,"讀取本機狀態",self.inspect_game)
         self.button(local_tools,"原廠還原 ▾",self.toggle_restore_panel)
@@ -382,18 +385,16 @@ class App(tk.Tk):
         self.cart_actions=row
         self.clear_install_button=self.button(row,"清空待安裝",self.clear_install_selection);self.clear_install_button.state(["disabled"])
         ttk.Label(row, text="未勾選的元件會保留", style="Panel.TLabel", foreground=MUTED, font=("Microsoft JhengHei UI", 9)).pack(side="right")
-        ttk.Separator(self.player).pack(fill="x", pady=(4, 10))
-        self.player_details_toggle=self.button(self.player,"操作說明與版本詳細 ▾",self.toggle_player_details)
-        self.player_details_toggle.pack_configure(side="top",anchor="w")
-        self.details = tk.Text(self.player, height=6, bg=BG, fg=MUTED, relief="flat", wrap="word", font=("Microsoft JhengHei UI", 10), padx=0, pady=3)
-        self.details.configure(state="disabled")
         self.versions_heading=ttk.Label(self.player,text="可選版本 · 展開檔案挑選",style="Section.TLabel")
         self.versions_heading.pack(anchor="w",pady=(14,8))
         self.release_cards.pack(fill="x",pady=(0,14))
 
-    def toggle_player_details(self):
-        if self.details.winfo_manager():self.details.pack_forget();self.player_details_toggle.configure(text="操作說明與版本詳細 ▾")
-        else:self.details.pack(fill="x",pady=(8,0),before=self.versions_heading);self.player_details_toggle.configure(text="收合操作說明與版本詳細 ▴")
+    def toggle_player_options(self):
+        if self.player_options.winfo_manager():
+            self.player_options.pack_forget();self.player_options_toggle.configure(text="遊戲目錄與版本篩選 ▾")
+        else:
+            self.player_options.pack(fill="x",before=self.player_local_tools,pady=(0,8))
+            self.player_options_toggle.configure(text="收合遊戲目錄與版本篩選 ▴")
 
     def choose_path(self):
         path = filedialog.askdirectory(title="選擇包含 ge 資料夾的遊戲根目錄")
@@ -512,10 +513,6 @@ class App(tk.Tk):
             row.bind('<Configure>',fit)
         self.render_restore_options(installed)
         self.sync_install_selection(installed)
-        release=next((r for r in self.cat['releases'] if r['id']==self.release_var.get()),None)
-        text='展開版本內容，加入需要的檔案；可混選相容作者的不同元件。最後按安裝。\n移除待安裝項目不會刪除遊戲檔案。'
-        if release:text+='\n\n'+release['id']+' / '+release['author']+'\n'+release['notes']
-        self.details.configure(state='normal');self.details.delete('1.0','end');self.details.insert('1.0',text);self.details.configure(state='disabled')
 
     def remove_install_file(self,cid):
         self.install_choices.pop(cid,None);self.render_components()
@@ -854,22 +851,12 @@ class App(tk.Tk):
         ttk.Label(header, text="我的發布版本", style="Section.TLabel").pack(side="left", padx=(0, 16))
         self.button(header, "重新整理", self.refresh).pack_configure(side="right", padx=0)
         self.history_var = tk.StringVar()
-        list_area=ttk.Frame(history);list_area.pack(fill="x",pady=(0,14))
-        self.history_canvas=tk.Canvas(list_area,height=220,bg=BG,highlightthickness=0)
-        self.history_canvas.pack(side="left",fill="x",expand=True)
-        list_bar=ttk.Scrollbar(list_area,orient="vertical",command=self.history_canvas.yview)
-        self.history_canvas.configure(yscrollcommand=list_bar.set)
-        self.history_list=CardGrid(self.history_canvas)
-        list_window=self.history_canvas.create_window(0,0,window=self.history_list,anchor="nw")
-        self.history_canvas.bind("<Configure>",lambda e:self.history_canvas.itemconfigure(list_window,width=e.width))
-        def resize_history(event=None):
-            height=self.history_list.winfo_reqheight()
-            self.history_canvas.configure(scrollregion=self.history_canvas.bbox("all"),height=min(220,max(60,height)))
-            if height>220 and not list_bar.winfo_manager():list_bar.pack(side="right",fill="y",padx=(6,0))
-            elif height<=220 and list_bar.winfo_manager():list_bar.pack_forget()
-        self.history_list.bind("<Configure>",resize_history,add="+")
+        self.history_list_area=ttk.Frame(history)
+        self.history_list_area.pack(fill="x",pady=(0,14))
+        self.history_list=CardGrid(self.history_list_area)
+        self.history_list.pack(fill="x")
         self.history_toggle=self.button(history,"編輯所選版本備註 ▾",self.toggle_history_editor)
-        self.history_toggle.pack_configure(side="top",anchor="w")
+        self.history_toggle.pack_configure(side="top",anchor="w",before=self.history_list_area,pady=(0,10))
         self.history_editor = ttk.Frame(history, style="Panel.TFrame", padding=16)
         self.history_title = ttk.Label(self.history_editor, text="選擇自己的版本以修改備註", style="Panel.TLabel", foreground=GOLD)
         self.history_title.pack(anchor="w", pady=(0, 10))
@@ -1047,7 +1034,7 @@ class App(tk.Tk):
 
     def toggle_history_editor(self):
         if self.history_editor.winfo_manager():self.history_editor.pack_forget();self.history_toggle.configure(text="編輯所選版本備註 ▾")
-        else:self.history_editor.pack(fill="x",pady=(8,0));self.history_toggle.configure(text="收合備註編輯 ▴")
+        else:self.history_editor.pack(fill="x",pady=(8,12),before=self.history_list_area);self.history_toggle.configure(text="收合備註編輯 ▴")
 
     def select_history_release(self):
         self.delete_confirmation.pack_forget()
@@ -1070,7 +1057,7 @@ class App(tk.Tk):
         if action=="delete":
             require(self.history_records[rid].get('withdrawn') and not self.history_records[rid].get('pending'),"請先下架此版本")
             if not confirmed:
-                self.delete_message.set("確定刪除 "+rid+"？版本將從清單移除，版本號不可重用；共用檔案與必要稽核會保留。")
+                self.delete_message.set("確定刪除 "+rid+"？版本將從清單移除；刪除後你可重用此版號，共用檔案與必要稽核會保留。")
                 self.delete_confirmation.pack(fill="x",pady=(8,0));return
         b={"id":rid,"action":action}
         if action=="notes":b["notes"]=self.history_notes.get("1.0","end-1c")

@@ -1,0 +1,24 @@
+{
+  "version": "0.5.12",
+  "changes": [
+    "已刪除漢化版號限原作者重用；新工作ID、nonce、下載網址與元件ID",
+    "玩家頂部路徑與篩選預設收合",
+    "移除操作說明與版本詳細區塊",
+    "歷史版本取消220像素限制，改用頁面自然捲動；備註編輯置於清單前"
+  ],
+  "production_read_only_check": {
+    "version": "20261210GEland1",
+    "publication_status": "retired"
+  },
+  "public_release_test_created": false,
+  "tests_pending": false,
+  "python_tests": {
+    "run": 172,
+    "passed": 171,
+    "skipped": 1
+  },
+  "worker_tests": {
+    "run": 51,
+    "passed": 51
+  }
+}

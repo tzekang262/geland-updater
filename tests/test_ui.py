@@ -79,7 +79,7 @@ class UITests(Fixture):
             frame = self.app.component_frame
             for box in self.app.cart_remove_buttons.values():
                 self.assertLessEqual(box.winfo_rootx()+box.winfo_width(),frame.winfo_rootx()+frame.winfo_width()+1)
-            self.assertFalse(self.app.details.winfo_manager())
+            self.assertFalse(hasattr(self.app,"details"))
 
     def test_author_and_admin_views_require_authorization(self):
         self.app.logged_in({'uid': 'none', 'admin': False, 'grant': {}})
@@ -295,11 +295,11 @@ class UITests(Fixture):
         self.app.toggle_author_management();self.app.tabs.select(self.app.author_tab)
         self.app.author_inner.select(1);self.app.update()
         self.assertEqual(len(self.app.history_records),50)
-        self.assertLessEqual(self.app.history_canvas.winfo_height(),240)
+        self.assertGreater(self.app.history_list.winfo_reqheight(),240)
+        self.assertFalse(hasattr(self.app,"history_canvas"))
         self.assertFalse(self.app.history_editor.winfo_manager())
         self.app.toggle_history_editor();self.app.update()
-        gap=self.app.history_editor.winfo_rooty()-(self.app.history_canvas.winfo_rooty()+self.app.history_canvas.winfo_height())
-        self.assertLessEqual(gap,100)
+        self.assertLess(self.app.history_editor.winfo_rooty(),self.app.history_list.winfo_rooty())
 
 
     def test_release_cards_use_two_columns_and_collapsed_notes(self):
@@ -395,3 +395,13 @@ class UITests(Fixture):
         button.invoke()
         self.assertTrue(read_json(self.app.client.home/'desktop-shortcut.json')['notified'])
         self.assertFalse(self.app.shortcut_notice.winfo_exists())
+
+
+    def test_player_options_start_collapsed_and_details_are_removed(self):
+        self.app.update()
+        self.assertFalse(self.app.player_options.winfo_manager())
+        self.assertFalse(hasattr(self.app,'player_details_toggle'))
+        self.app.toggle_player_options();self.app.update()
+        self.assertEqual(self.app.player_options.winfo_manager(),'pack')
+        self.app.toggle_player_options();self.app.update()
+        self.assertFalse(self.app.player_options.winfo_manager())

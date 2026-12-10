@@ -182,3 +182,22 @@ test('deleting a withdrawn record preserves component versions inherited by anot
  assert.equal(cat.releases.length,1);assert.equal(cat.versions.length,1);
  assert.equal(cat.releases[0].components.text,cat.versions[0].id);
 });
+
+
+test('deleted version can be reused only by its owner with fresh job and immutable asset URLs',async t=>{
+ const f=await fixture(t),p=new Publishing(f.store),job=await uploaded(f);await validate(f,job);
+ const first=await p.publish(f.admin,requestFor('reuse',job));let result=await fakeRelease(f,first);
+ await p.publicationResult(result.spec.id,result.payload,result.spec.nonce);
+ await assert.rejects(()=>p.publish(f.admin,requestFor('reuse',job)),/已存在/);
+ await f.store.mutate(f.admin.uid,'test.withdraw',{},cat=>releaseAction(cat,'reuse','withdraw',f.admin));
+ await assert.rejects(()=>p.publish(f.admin,requestFor('reuse',job)),/已存在/);
+ await f.store.mutate(f.admin.uid,'test.delete',{},cat=>releaseAction(cat,'reuse','delete',f.admin));
+ await assert.rejects(()=>p.create({uid:'other'},{id:'reuse',kind:'translation'}),/已存在/);
+ const next=await uploaded(f,f.admin,'text','ipf','replacement content');await validate(f,next);
+ const second=await p.publish(f.admin,requestFor('reuse',next));assert.notEqual(second.publication_id,first.publication_id);
+ await assert.rejects(()=>p.publicationResult(result.spec.id,result.payload,result.spec.nonce),/不符/);
+ const fresh=await fakeRelease(f,second);assert.notEqual(fresh.spec.tag,result.spec.tag);
+ await p.publicationResult(fresh.spec.id,fresh.payload,fresh.spec.nonce);
+ const cat=await f.store.catalog();assert.equal(cat.releases.length,1);assert.equal(cat.versions[0].sha256,next.sha256);
+ assert.match(cat.versions[0].url,new RegExp(second.publication_id));
+});

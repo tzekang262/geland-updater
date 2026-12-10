@@ -68,11 +68,18 @@ export class Publishing {
   async create(user,request) {
     requireThat(this.gh.configured(),'GitHub 發布服務尚未設定',503);
     const old=await this.s.row('SELECT * FROM publications WHERE release_id=?',request.id);
-    requireThat(!old || old.uid===user.uid && old.status==='failed','發布版本已存在或正在處理',409);
-    const id=old?.id||crypto.randomUUID(),nonce=randomToken();
-    if(old)await this.s.q("UPDATE publications SET request=?,status='validating',created=?,nonce=?,head_sha=NULL,result=NULL,error=NULL WHERE id=? AND status='failed'",JSON.stringify(request),now(),nonce,id).run();
-    else await this.s.q('INSERT INTO publications(id,release_id,uid,request,status,created,nonce) VALUES(?,?,?,?,?,?,?)',id,request.id,user.uid,JSON.stringify(request),'validating',now(),nonce).run();
-    await this.s.audit(user.uid,'publication.submit',{id,release_id:request.id}).run();
+    const cat=await this.s.catalog();
+    const deleted=old && old.uid===user.uid && request.kind==='translation' &&
+      ['published','retired'].includes(old.status) && !cat.releases.some(r=>r.id===request.id);
+    requireThat(!old || old.uid===user.uid && (old.status==='failed' || deleted),'發布版本已存在或正在處理',409);
+    const id=crypto.randomUUID(),nonce=randomToken();
+    // Reused display versions get immutable new asset URLs; retained inherited files stay valid.
+    if(deleted)request.artifact_tag='translation-'+request.id+'-'+id;
+    if(old) {
+      const claimed=await this.s.q("UPDATE publications SET id=?,request=?,status='validating',created=?,nonce=?,head_sha=NULL,github_release_id=NULL,result=NULL,error=NULL WHERE id=? AND uid=? AND status=? RETURNING id",id,JSON.stringify(request),now(),nonce,old.id,user.uid,old.status).first();
+      requireThat(claimed,'發布版本正在處理，請重新整理後再試',409);
+    } else await this.s.q('INSERT INTO publications(id,release_id,uid,request,status,created,nonce) VALUES(?,?,?,?,?,?,?)',id,request.id,user.uid,JSON.stringify(request),'validating',now(),nonce).run();
+    await this.s.audit(user.uid,deleted?'publication.reuse':'publication.submit',{id,release_id:request.id,...old?{previous_job_id:old.id,previous_status:old.status,previous_github_release_id:old.github_release_id}: {}}).run();
     await this.advance(id);
     return this.publicStatus(await this.s.row('SELECT * FROM publications WHERE id=?',id));
   }
@@ -86,7 +93,7 @@ export class Publishing {
       if(request.kind==='manager' || cat.releases.some(r=>r.id===row.release_id))continue;
       // A retained release may still inherit a file hosted by this older release.
       const release=await this.gh.api('/releases/'+row.github_release_id).catch(error=>{if(error.upstreamStatus===404)return null;throw error;});
-      if(release && release.tag_name!=='translation-'+row.release_id)continue;
+      if(release && release.tag_name!==(request.artifact_tag||'translation-'+row.release_id))continue;
       const current=await this.s.catalog();
       if(current.releases.some(r=>r.id===row.release_id))continue;
       const urls=new Set([...current.versions.map(v=>v.url),...current.releases.map(r=>r.details),current.manager_update?.url]);
@@ -143,7 +150,7 @@ export class Publishing {
     const request=JSON.parse(row.request),uploads={};
     for(const [cid,ref] of Object.entries(request.uploads)) {const j=await this.s.row("SELECT * FROM uploads WHERE id=? AND status='validated'",ref);requireThat(j,'來源檔案未驗證');uploads[cid]={...j,policy:JSON.parse(j.policy)};}
     let details=null;if(request.details_upload)details=await this.s.row("SELECT * FROM uploads WHERE id=? AND status='validated'",request.details_upload);
-    return {...row,request,uploads,details,repository:this.env.GITHUB_REPO,tag:request.kind==='manager'?request.id:'translation-'+request.id};
+    return {...row,request,uploads,details,repository:this.env.GITHUB_REPO,tag:request.kind==='manager'?request.id:(request.artifact_tag||'translation-'+request.id)};
   }
   async publicationResult(id,payload,nonce) {
     const row=await this.s.row('SELECT * FROM publications WHERE id=?',id);requireThat(row && row.nonce===nonce,'發布回報工作不符',409);
@@ -154,7 +161,7 @@ export class Publishing {
     const request=JSON.parse(row.request),user=await this.s.userById(row.uid);
     let retractable=false;
     try {
-      const release=await this.gh.api('/releases/'+payload.release_id), tag=request.kind==='manager'?request.id:'translation-'+request.id;
+      const release=await this.gh.api('/releases/'+payload.release_id), tag=request.kind==='manager'?request.id:(request.artifact_tag||'translation-'+request.id);
       requireThat(release.tag_name===tag && release.draft===false,'GitHub 發布來源不符');retractable=true;
       const current=await this.s.catalog();
       const alreadyPublished=request.kind==='translation' && current.releases.some(r=>r.id===request.id);
@@ -183,7 +190,7 @@ export class Publishing {
         const currentUser=await this.s.userById(row.uid);
         const components=validatePublication(cat,request,currentUser),author=currentUser.nickname||(currentUser.admin?'GEland':currentUser.grant.name);
         for(const [cid,{job,url}] of Object.entries(verified)) {
-          const vid=request.id+'.'+cid;
+          const vid=request.id+'.'+cid+(request.artifact_tag?'.'+row.id:'');
           cat.policies||={};cat.policies[job.policy_sha256]=JSON.parse(job.policy);
           cat.versions.push({id:vid,component:cid,version:request.id,author_id:user.uid,author,sha256:job.sha256,size:job.size,url,validation_policy_id:job.policy_sha256,game_builds:request.game_builds,compatibility:request.compatibility,published_at:now(),notes:request.notes,withdrawn:false});components[cid]=vid;
         }
