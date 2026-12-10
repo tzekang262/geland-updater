@@ -1,0 +1,10 @@
+{
+  "version": "0.5.11",
+  "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+  "status": 200,
+  "anonymous": true,
+  "browser_user_agent": true,
+  "size": 19468238,
+  "sha256": "eb3617a766914326e2f0fbba1d62beeb244d7c375308e8066c7e0b79403b56eb",
+  "content_disposition": "attachment; filename=\"GElandManager-Setup-0.5.11.exe\""
+}

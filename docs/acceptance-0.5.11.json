@@ -1,0 +1,69 @@
+{
+  "date_UTC8": "2026-12-10",
+  "version": "0.5.11",
+  "source_commit": "f91f590a95ee86c4f974c527df7d07b7ce5c7d8a",
+  "ci_run": 48516135613,
+  "installer_ci_run": 48516805837,
+  "python_tests_run": 171,
+  "python_tests_skipped": 1,
+  "workers_tests_passed": 50,
+  "new_map_only_regression_tests": 9,
+  "worker_deployment": "df81efcc-1496-4593-b2d5-c65585325748",
+  "actual_game_files_modified": false,
+  "game_visual_tested": false,
+  "isolated_real_ipf": {
+    "date_UTC8": "2026-12-10",
+    "version": "0.5.11",
+    "game_build": "SEA-284270-20261209",
+    "map_sha256": "1af420dd0f1c7f200e939ab57ad1f9150e66f598e8f7479428497c631e5e3071",
+    "unregistered_text_sha256": "def844319d0e9124dd75b61a3d80aedddaec439cbdc0530af65dd806a3f2c700",
+    "checks": {
+      "without_previous_record": true,
+      "with_previous_record": true,
+      "download_rollback": true,
+      "post-write_rollback": true
+    },
+    "map_only_downloads": true,
+    "external_text_not_modified_or_adopted": true,
+    "original_text_backup_unchanged": true,
+    "actual_game_files_unchanged": true,
+    "game_visual_tested": false
+  },
+  "self_update": {
+    "date": "2026-12-10",
+    "old_version": "0.5.10",
+    "new_version": "0.5.11",
+    "source_signature_verified": true,
+    "official_download_sha256": "0d9f177f3c8d5f8c0ee60673a6d6beae0821f7212e2ce6de50452068173fdfe9",
+    "actual_legacy_helper_used": false,
+    "candidate_helper_used": true,
+    "backup_in_update_data_directory": true,
+    "retained_exited_parent_handle_tested": true,
+    "new_frozen_ui_start_acknowledged": true,
+    "old_backup_verified": true,
+    "disposable_copy_only": true,
+    "success": true
+  },
+  "installer": {
+    "uninstall": true,
+    "install": true,
+    "desktop_shortcut_current": true,
+    "version": "0.5.11",
+    "normal_first_launch_no_duplicate_shortcut": true,
+    "existing_data_preserved": true,
+    "frozen_startup": true,
+    "installed_sha256": "0d9f177f3c8d5f8c0ee60673a6d6beae0821f7212e2ce6de50452068173fdfe9",
+    "start_menu": true,
+    "reinstall_no_duplicate": true
+  },
+  "public_installer": {
+    "version": "0.5.11",
+    "url": "https://geland-updater-api.tzekang262.workers.dev/download/installer",
+    "status": 200,
+    "anonymous": true,
+    "browser_user_agent": true,
+    "size": 19468238,
+    "sha256": "eb3617a766914326e2f0fbba1d62beeb244d7c375308e8066c7e0b79403b56eb",
+    "content_disposition": "attachment; filename=\"GElandManager-Setup-0.5.11.exe\""
+  }
+}

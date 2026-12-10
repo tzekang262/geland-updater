@@ -1,0 +1,18 @@
+{
+  "date_UTC8": "2026-12-10",
+  "version": "0.5.11",
+  "game_build": "SEA-284270-20261209",
+  "map_sha256": "1af420dd0f1c7f200e939ab57ad1f9150e66f598e8f7479428497c631e5e3071",
+  "unregistered_text_sha256": "def844319d0e9124dd75b61a3d80aedddaec439cbdc0530af65dd806a3f2c700",
+  "checks": {
+    "without_previous_record": true,
+    "with_previous_record": true,
+    "download_rollback": true,
+    "post-write_rollback": true
+  },
+  "map_only_downloads": true,
+  "external_text_not_modified_or_adopted": true,
+  "original_text_backup_unchanged": true,
+  "actual_game_files_unchanged": true,
+  "game_visual_tested": false
+}
