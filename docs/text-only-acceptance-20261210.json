@@ -1,0 +1,28 @@
+{
+  "date_UTC8": "2026-12-10",
+  "manager_version": "0.5.10",
+  "candidate_sha256": "c76c2d72f725f8a0dce917641e435d4629fb113b30bc6e082cca9f678f5457f9",
+  "signed_production_catalog_sequence": 43,
+  "game_build": "SEA-284270-20261209",
+  "dictionary_resources_verified": 7,
+  "checks": {
+    "actual_dictionary_only_http_upload": true,
+    "no_map_or_xlsx_required": true,
+    "fresh_text_only_install_no_map_version": true,
+    "original_map_untouched": true,
+    "no_map_backup_created": true,
+    "text_restore_preserves_map": true,
+    "existing_compatible_map_preserved_without_download": true
+  },
+  "production_public_text_https_download_verified": true,
+  "production_public_map_https_download_verified": true,
+  "production_upload_or_publish_performed": false,
+  "isolated_local_http_pipeline_tested": true,
+  "real_game_files_unchanged": true,
+  "game_visual_tested": false,
+  "python_related_tests_passed": 23,
+  "windows_publishing_ui_tests_passed": 2,
+  "worker_tests_passed": 50,
+  "production_runtime_changes_required": false,
+  "new_regression_tests": 7
+}

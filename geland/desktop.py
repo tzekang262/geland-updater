@@ -593,15 +593,22 @@ class App(tk.Tk):
         require(selected, "請至少選擇一個元件")
         overrides = {cid: self.version_ids[cid].get(self.override_vars[cid].get()) for cid in selected}
         root, cat, rid = self.path_var.get(), self.cat, self.release_var.get()
+        preserved_external = []
         def work():
             # Always revalidate online to honor withdrawals and permission changes.
             latest = self.client.catalog()
             active=[r for r in latest['releases'] if not r.get('withdrawn')]
             base=next((r['id'] for r in active if r['id']==rid),active[-1]['id'] if active else None)
             require(base,'目前沒有可安裝版本')
-            return Installer(root, latest).install(base, selected, self.client.fetch, overrides)
+            installer = Installer(root, latest)
+            changed = installer.install(base, selected, self.client.fetch, overrides)
+            preserved_external.extend(installer.state().get("external_components", {}))
+            return changed
         def done(changed):
-            self.render_components(); self.status.set("安裝完成，更新 " + str(len(changed)) + " 個元件；未勾選元件已保留。")
+            message = "安裝完成，更新 " + str(len(changed)) + " 個元件；未勾選元件已保留。"
+            if selected == ["map"] and "text" in preserved_external:
+                message = "安裝完成，更新 " + str(len(changed)) + " 個元件；已保留外部文字漢化（版本未識別）。"
+            self.render_components(); self.status.set(message)
         self.job("自動辨識目前檔案、驗證相容性、備份後安裝…", work, done)
 
     def restore(self):

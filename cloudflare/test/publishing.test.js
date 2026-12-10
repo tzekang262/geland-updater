@@ -35,6 +35,35 @@ test('staged upload stays out of player catalog until verified publication',asyn
   const {spec,payload}=await fakeRelease(f,pub);await p.publicationResult(spec.id,payload,spec.nonce);
   const cat=await f.store.catalog();assert.equal(cat.releases[0].id,'r1');assert.equal(cat.versions[0].sha256,job.sha256);
 });
+
+test('text-only publication needs no map upload even when map publishing is enabled',async t=>{
+ const f=await fixture(t);
+ await f.store.mutate(f.admin.uid,'test.enable-map',{},cat=>{cat.components.map.publish_enabled=true;});
+ const p=new Publishing(f.store),job=await uploaded(f);
+ await validate(f,job);const pub=await p.publish(f.admin,requestFor('text-only',job));
+ const {spec,payload}=await fakeRelease(f,pub);
+ assert.deepEqual(Object.keys(spec.uploads),['text']);
+ await p.publicationResult(spec.id,payload,spec.nonce);
+ const cat=await f.store.catalog();assert.deepEqual(Object.keys(cat.releases[0].components),['text']);
+ assert.equal(cat.versions.length,1);assert.equal(cat.versions[0].component,'text');
+ assert.equal(f.github.releases.get(payload.release_id).assets[0].name,'dictionary.ipf');
+});
+
+test('text-only update carries a compatible map without another map upload',async t=>{
+ const f=await fixture(t);await f.store.mutate(f.admin.uid,'test.enable-map',{},cat=>{cat.components.map.publish_enabled=true;});
+ const p=new Publishing(f.store),text=await uploaded(f),map=await uploaded(f,f.admin,'map','ipf','map-fixture');
+ await validate(f,text);await validate(f,map);
+ const first=await p.publish(f.admin,{...requestFor('both',text),updates:{text:text.sha256,map:map.sha256}});
+ let result=await fakeRelease(f,first);await p.publicationResult(result.spec.id,result.payload,result.spec.nonce);
+ const previous=(await f.store.catalog()).releases[0].components.map;
+ const next=await uploaded(f,f.admin,'text','ipf','new-text-fixture');await validate(f,next);
+ const second=await p.publish(f.admin,{...requestFor('text-update',next),base:'both'});
+ result=await fakeRelease(f,second);assert.deepEqual(Object.keys(result.spec.uploads),['text']);
+ await p.publicationResult(result.spec.id,result.payload,result.spec.nonce);
+ const cat=await f.store.catalog();assert.equal(cat.releases.find(r=>r.id==='text-update').components.map,previous);
+ assert.equal(cat.versions.filter(v=>v.component==='map').length,1);
+ assert.deepEqual(f.github.releases.get(result.payload.release_id).assets.map(a=>a.name),['dictionary.ipf']);
+});
 test('wrong callback hash or a forged nonce never validates a job',async t=>{
   const f=await fixture(t),job=await uploaded(f);
   assert.equal((await validate(f,job,{sha256:'f'.repeat(64)})).response.status,409);

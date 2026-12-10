@@ -38,6 +38,39 @@ class UITests(Fixture):
         self.assertIn('text',self.app.component_vars)
         self.assertNotIn('map',self.app.component_vars)
 
+    def test_text_only_import_preview_does_not_require_map_file(self):
+        self.app.cat['releases']=[{'id':'text-base','components':{'text':'t1'},'author':'A','author_id':'A','withdrawn':False}]
+        self.app.cat['versions']=[v for v in self.app.cat['versions'] if v['component']=='text']
+        self.app.logged_in({'uid':'owner','admin':True,'grant':{}})
+        path=Path(self.tmp.name)/'dictionary.ipf';path.write_bytes(self.payloads['t2'])
+        with patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.import_path(str(path))
+        self.assertEqual(set(self.app.publish_component_vars),{'dictionary.ipf'})
+        self.app.preview_publish()
+        self.assertEqual(set(self.app.publish_ready[1]),{'text'})
+        self.assertNotIn('沿用：世界地圖',self.app.preview.get('1.0','end'))
+
+    def test_text_only_import_preview_can_inherit_map_without_uploading_it(self):
+        self.app.logged_in({'uid':'owner','admin':True,'grant':{}})
+        path=Path(self.tmp.name)/'dictionary.ipf';path.write_bytes(self.payloads['t2'])
+        with patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.import_path(str(path))
+        self.app.preview_publish()
+        self.assertEqual(set(self.app.publish_ready[1]),{'text'})
+        self.assertIn('沿用：世界地圖',self.app.preview.get('1.0','end'))
+
+    def test_map_only_install_reports_preserved_unidentified_text(self):
+        from geland.core import Installer
+        self.install('r1',['text'])
+        external=b'external text from another author'
+        self.installer.target('text').write_bytes(external)
+        self.app.path_var.set(str(self.root));self.app.pick_install_file('map','m1',True)
+        with patch.object(self.app.client,'catalog',return_value=self.cat),patch.object(self.app.client,'fetch',side_effect=self.fetch),patch('geland.desktop.Installer',side_effect=lambda root,cat:Installer(root,cat,running=lambda:False)),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+            self.app.install()
+        self.assertIn('已保留外部文字漢化',self.app.status.get())
+        self.assertIn('版本未識別',self.app.status.get())
+        self.assert_file('text',external);self.assert_file('map',self.payloads['m1'])
+
     def test_player_components_fit_minimum_and_default_sizes(self):
         self.app.pick_install_file('text','t2',True)
         self.app.pick_install_file('map','m1',True)

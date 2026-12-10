@@ -481,6 +481,7 @@ class Installer:
             for cid in staged:
                 new["components"][cid] = plan[cid]["id"]
                 new["hashes"][cid] = plan[cid]["sha256"]
+                new.get("external_components", {}).pop(cid, None)
             self.transact(staged, state, new)
             if not staged:
                 atomic_json(self.state_path, new)
@@ -489,9 +490,27 @@ class Installer:
     def preflight(self, state, selected):
         state = json.loads(json.dumps(state))
         changed_build = state["build"] != self.build
-        for cid in set(selected) | set(state["components"]):
+        map_only = set(selected) == {"map"}
+        inspected = set(selected) | set(state["components"])
+        if map_only and "text" in self.catalog["components"]:
+            inspected.add("text")
+        for cid in inspected:
             target = self.target(cid)
             digest = file_hash(target) if target.is_file() else None
+            if map_only and cid == "text" and not any(
+                    v["component"] == cid and v["sha256"] == digest
+                    for v in self.catalog["versions"]):
+                # An unrelated map-only transaction must not overwrite or adopt
+                # another author's unregistered dictionary as our installed text.
+                # Discard stale ownership claims, keeping bytes and backups intact.
+                state["components"].pop(cid, None)
+                state["hashes"].pop(cid, None)
+                external = state.setdefault("external_components", {})
+                if digest is not None and digest != self.original_hash(cid):
+                    external[cid] = {"sha256": digest, "verified": False}
+                else:
+                    external.pop(cid, None)
+                continue
             recorded = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) else self.original_hash(cid)
             compatible_record = any(v["id"] == state["components"].get(cid)
                                     and not v.get("withdrawn") and self.build in v["game_builds"]
@@ -532,6 +551,7 @@ class Installer:
                 self.checked_source(cid)
             state["components"][cid] = version["id"]
             state["hashes"][cid] = digest
+            state.get("external_components", {}).pop(cid, None)
         return state
 
     def restore(self, selected):

@@ -71,11 +71,13 @@ class ManualDetectionTests(Fixture):
   self.assert_file('text',old)
   self.assertEqual(self.installer.original('text').read_bytes(),self.original['text'])
 
- def test_unknown_overlay_cannot_be_retained_when_installing_another_component(self):
-  from geland.core import SafetyError
+ def test_unknown_overlay_is_preserved_when_only_installing_map(self):
   self.setup_overlay();self.install('r1',['text']);self.installer.target('text').write_bytes(b'unknown overlay')
-  with self.assertRaises(SafetyError):self.install('r2',['map'])
+  self.fetches.clear();self.assertEqual(self.install('r2',['map']),['map'])
   self.assert_file('text',b'unknown overlay')
+  self.assert_file('map',self.payloads['m1']);self.assertEqual(self.fetches,['m1'])
+  self.assertNotIn('text',self.installer.state()['components'])
+  self.assertFalse(self.installer.state()['external_components']['text']['verified'])
 
  def test_unknown_overlay_with_changed_official_source_blocks_before_download(self):
   from geland.core import SafetyError
