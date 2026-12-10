@@ -20,5 +20,19 @@
   "worker_tests": {
     "run": 51,
     "passed": 51
-  }
+  },
+  "ci_run": 48524632409,
+  "installer_ci_run": 48525270192,
+  "manager_sha256": "c4124992eb47f52e324dc6a8019a0380a80fc4f3525aa3e17bb6f90b8108c162",
+  "installer": {
+    "version": "0.5.12",
+    "size": 19463842,
+    "sha256": "f791079b30ae17594706161d3156fb8b940be20545fb78156f387767061d0d05"
+  },
+  "public_self_update_verified": true,
+  "existing_user_process_preserved": true,
+  "automatic_in_place_replacement_not_attempted_while_running": true,
+  "anonymous_installer_download_verified": true,
+  "anonymous_download_user_agent": "Mozilla/5.0",
+  "worker_deployment": "0721056b-b87f-4473-b018-65db534b9f66"
 }
