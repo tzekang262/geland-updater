@@ -1,8 +1,8 @@
 {
-  "version": "0.5.12",
-  "tag": "manager-0.5.12",
+  "version": "0.5.13",
+  "tag": "manager-0.5.13",
   "asset": "GEland.exe",
-  "sha256": "c4124992eb47f52e324dc6a8019a0380a80fc4f3525aa3e17bb6f90b8108c162",
+  "sha256": "3261ce120414472d328776cd3981e7cce8253a08f32830793830140af7e01524",
   "language_source": "https://github.com/jrsoftware/issrc/blob/main/Files/Languages/ChineseTraditional.isl",
   "language_blob_sha": "2976928a652a82d819c46e69a9b91d82639cca51"
 }
