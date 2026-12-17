@@ -16,7 +16,7 @@ from .cards import CardGrid, ReleaseCard
 from .layout import LayoutTask,wrap_label
 from .selection import choose_file, release_installation, local_installation
 from .client import Client, APIError
-from .core import Installer, SafetyError, atomic_json, discover_games, import_bundle, read_json, resolve, file_hash, require
+from .core import Installer, SafetyError, atomic_json, discover_games, game_running, import_bundle, read_json, resolve, file_hash, require
 
 BG, PANEL, SURFACE, GOLD, BORDER, TEXT, MUTED = "#11151b", "#1a2029", "#212833", "#d1b579", "#78613e", "#e9e3d7", "#aca99f"
 
@@ -477,7 +477,7 @@ class App(tk.Tk):
         if not self.path_var.get():
             return {"components": {}}
         try:
-            return local_installation(Installer(self.path_var.get(), self.cat))
+            return local_installation(Installer(self.path_var.get(), self.cat, allow_unregistered=True))
         except Exception:
             return {"components": {}}
 
@@ -571,17 +571,24 @@ class App(tk.Tk):
         require(self.path_var.get(), "請選擇遊戲目錄")
 
     def inspect_game(self):
-        self.require_catalog(); root, cat = self.path_var.get(), self.cat
+        self.require_catalog()
+        root, cat = self.path_var.get(), self.cat
+
         def work():
-            installer = Installer(root, cat)
-            with installer.lock():
-                installer.check(); installer.recover()
-            return installer.build, local_installation(installer)
+            installer = Installer(root, cat, allow_unregistered=True)
+            return local_installation(installer), installer.unregistered, (installer.home / "journal.json").is_file()
+
         def done(result):
-            build, state = result
-            self.build_label.configure(text="原廠版本：" + build + "　｜　已安裝元件：" + str(len(state["components"])))
+            state, unregistered, pending = result
+            label = "原廠版本尚未登錄" if unregistered else "原廠版本：" + state["build"]
+            self.build_label.configure(text=f'{label}　｜　已安裝元件：{len(state["components"])}')
             self.render_components()
-        self.job("辨識遊戲 EXE 指紋與安裝狀態…", work, done)
+            if pending:
+                self.status.set("偵測到先前未完成的安裝，下次安裝或還原時會先回復。")
+            elif unregistered:
+                self.status.set("已讀取本機狀態。原廠版本尚未登錄，仍可選取漢化後確認安裝。")
+
+        self.job("讀取本機版本與安裝狀態…", work, done)
 
     def install(self):
         self.require_catalog()
@@ -604,22 +611,31 @@ class App(tk.Tk):
                 require(version and version["component"] == cid and not version.get("withdrawn"), "選取的元件已不可用")
                 if installer.build not in version["game_builds"]:
                     mismatches.append(vid)
-            return installer.build, base["id"], mismatches, installer.unregistered
+            unknown_pids = []
+            require(not game_running(installer.root, unknown_pids=unknown_pids),
+                    "選定目錄的遊戲正在執行，請完全關閉後再安裝")
+            return installer.build, base["id"], mismatches, installer.unregistered, unknown_pids
 
         def confirm(result):
-            build, release_id, mismatches, unregistered = result
-            if mismatches and not messagebox.askyesno(
-                "確認安裝未驗證版本",
-                ("原廠版本尚未登錄。會先備份目前檔案，但無法確認它們是原廠版本。\n" if unregistered else "")
-                + "所選漢化尚未驗證支援目前的遊戲版本。安裝後可能有缺字、介面異常或無法進入遊戲。"
-                "\n\n確定要安裝嗎？",
+            build, release_id, mismatches, unregistered, unknown_pids = result
+            warnings = []
+            if unknown_pids:
+                pids = ", ".join(map(str, unknown_pids))
+                warnings.append(f"Windows 無法辨識同名遊戲程序的路徑（PID {pids}）。請先確定選定目錄的遊戲已完全關閉。")
+            if unregistered:
+                warnings.append("原廠版本尚未登錄。會先備份目前檔案，但無法確認它們是原廠版本。")
+            if mismatches:
+                warnings.append("所選漢化尚未驗證支援目前的遊戲版本。安裝後可能有缺字、介面異常或無法進入遊戲。")
+            if warnings and not messagebox.askyesno(
+                "確認安裝漢化", "\n\n".join(warnings + ["確定要安裝嗎？"]),
                 parent=self, default="no",
             ):
                 self.status.set("已取消安裝。")
                 return
 
             def work():
-                installer = Installer(root, self.client.catalog(), allow_unregistered=True)
+                installer = Installer(root, self.client.catalog(), allow_unregistered=True,
+                                      allowed_unknown_pids=unknown_pids)
                 require(installer.build == build, "確認後遊戲版本已變更，請重新選擇安裝")
                 changed = installer.install(release_id, selected, self.client.fetch, overrides,
                                             allowed_build_mismatches=mismatches)

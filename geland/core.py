@@ -247,7 +247,7 @@ def no_links(path):
     return path
 
 
-def game_running(root):
+def game_running(root, *, allowed_unknown_pids=(), unknown_pids=None):
     require(os.name == "nt", "僅支援 Windows 遊戲安裝")
     query = (
         "$ErrorActionPreference = 'Stop'; "
@@ -264,12 +264,20 @@ def game_running(root):
     )
     require(result.returncode == 0, "無法確認遊戲是否執行中")
     root = Path(root).resolve()
+    unreadable = []
     for process in json.loads(result.stdout.decode("utf-8-sig")):
         executable = process["ExecutablePath"]
         if not executable:
-            raise SafetyError(f"無法讀取遊戲程序（PID {process['ProcessId']}）的路徑，請完全關閉該程序後再試")
+            unreadable.append(process["ProcessId"])
+            continue
         if Path(executable).resolve().is_relative_to(root):
             return True
+    unconfirmed = sorted(set(unreadable) - set(allowed_unknown_pids))
+    if unknown_pids is not None:
+        unknown_pids.extend(unconfirmed)
+    elif unconfirmed:
+        pids = ", ".join(map(str, unconfirmed))
+        raise SafetyError(f"出現尚未確認的同名遊戲程序（PID {pids}），請重新確認安裝")
     return False
 
 
@@ -336,10 +344,10 @@ def discover_games():
 
 
 class Installer:
-    def __init__(self, root, catalog, running=None, *, allow_unregistered=False):
+    def __init__(self, root, catalog, running=None, *, allow_unregistered=False, allowed_unknown_pids=()):
         self.root = no_links(root)
         self.catalog = validate_catalog(catalog)
-        self.running = running if running is not None else lambda: game_running(self.root)
+        self.running = running if running is not None else lambda: game_running(self.root, allowed_unknown_pids=allowed_unknown_pids)
         self.unregistered = False
         try:
             self.build = detect_build(self.root, catalog, allow_revision_change=True)

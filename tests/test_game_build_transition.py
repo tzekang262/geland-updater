@@ -133,3 +133,22 @@ class GameBuildTransitionTests(Fixture):
         self.assertFalse(installer.target('text').exists())
         self.assertEqual(installer.target('map').read_bytes(), current_map)
         self.assertEqual(installer.state(), prior_state)
+
+    def test_unreadable_process_only_allows_confirmed_pids(self):
+        import json
+        from subprocess import CompletedProcess
+        from geland.core import game_running
+        rows = [{"ProcessId": 24928, "ExecutablePath": None}]
+        with patch("geland.core.subprocess.run") as run:
+            run.side_effect = lambda *args, **kwargs: CompletedProcess(
+                args, 0, stdout=json.dumps(rows).encode("utf8"),
+            )
+            unknown = []
+            self.assertFalse(game_running(self.root, unknown_pids=unknown))
+            self.assertEqual(unknown, [24928])
+            self.assertFalse(game_running(self.root, allowed_unknown_pids=unknown))
+            rows.append({"ProcessId": 25000, "ExecutablePath": None})
+            with self.assertRaises(SafetyError):
+                game_running(self.root, allowed_unknown_pids=unknown)
+            rows.append({"ProcessId": 25001, "ExecutablePath": str(self.root / "ge.exe")})
+            self.assertTrue(game_running(self.root, allowed_unknown_pids=[24928, 25000]))

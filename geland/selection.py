@@ -20,12 +20,12 @@ def release_installation(release, installed):
 
 def local_installation(installer):
     state=installer.state();result={'build':installer.build,'components':{},'hashes':{},'unknown_components':[]}
-    build=next(b for b in installer.catalog['game_builds'] if b['id']==installer.build)
+    build=next((b for b in installer.catalog['game_builds'] if b['id']==installer.build), {})
     for cid in installer.catalog['components']:
         path=installer.target(cid)
         if not path.is_file():continue
         digest=file_hash(path)
-        candidates=[v for v in installer.catalog['versions'] if v['component']==cid and not v.get('withdrawn') and installer.build in v['game_builds'] and v['sha256']==digest]
+        candidates=[v for v in installer.catalog['versions'] if v['component']==cid and not v.get('withdrawn') and v['sha256']==digest]
         preferred=next((v for v in candidates if v['id']==state.get('components',{}).get(cid)),None)
         version=preferred or (candidates[0] if len(candidates)==1 and not state.get('components',{}).get(cid) else None)
         if version:result['components'][cid]=version['id'];result['hashes'][cid]=digest
