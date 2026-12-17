@@ -595,7 +595,7 @@ class App(tk.Tk):
             active = [r for r in latest["releases"] if not r.get("withdrawn")]
             base = next((r for r in active if r["id"] == rid), active[-1] if active else None)
             require(base, "目前沒有可安裝版本")
-            installer = Installer(root, latest)
+            installer = Installer(root, latest, allow_unregistered=True)
             versions = {v["id"]: v for v in latest["versions"]}
             mismatches = []
             for cid in selected:
@@ -604,13 +604,14 @@ class App(tk.Tk):
                 require(version and version["component"] == cid and not version.get("withdrawn"), "選取的元件已不可用")
                 if installer.build not in version["game_builds"]:
                     mismatches.append(vid)
-            return installer.build, base["id"], mismatches
+            return installer.build, base["id"], mismatches, installer.unregistered
 
         def confirm(result):
-            build, release_id, mismatches = result
+            build, release_id, mismatches, unregistered = result
             if mismatches and not messagebox.askyesno(
                 "確認安裝未驗證版本",
-                "所選漢化尚未驗證支援目前的遊戲版本。安裝後可能有缺字、介面異常或無法進入遊戲。"
+                ("原廠版本尚未登錄。會先備份目前檔案，但無法確認它們是原廠版本。\n" if unregistered else "")
+                + "所選漢化尚未驗證支援目前的遊戲版本。安裝後可能有缺字、介面異常或無法進入遊戲。"
                 "\n\n確定要安裝嗎？",
                 parent=self, default="no",
             ):
@@ -618,7 +619,7 @@ class App(tk.Tk):
                 return
 
             def work():
-                installer = Installer(root, self.client.catalog())
+                installer = Installer(root, self.client.catalog(), allow_unregistered=True)
                 require(installer.build == build, "確認後遊戲版本已變更，請重新選擇安裝")
                 changed = installer.install(release_id, selected, self.client.fetch, overrides,
                                             allowed_build_mismatches=mismatches)

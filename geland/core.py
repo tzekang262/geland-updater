@@ -336,15 +336,35 @@ def discover_games():
 
 
 class Installer:
-    def __init__(self, root, catalog, running=None):
+    def __init__(self, root, catalog, running=None, *, allow_unregistered=False):
         self.root = no_links(root)
         self.catalog = validate_catalog(catalog)
         self.running = running if running is not None else lambda: game_running(self.root)
-        self.build = detect_build(self.root, catalog, allow_revision_change=True)
+        self.unregistered = False
+        try:
+            self.build = detect_build(self.root, catalog, allow_revision_change=True)
+        except SafetyError:
+            if not allow_unregistered:
+                raise
+            self.build = self.unregistered_identity()
+            self.unregistered = True
         revision = no_links(self.root / "updater.revision.txt")
         self.revision_hash = file_hash(revision) if revision.is_file() else None
         self.home = no_links(self.root / ".geland-manager")
         self.state_path = self.home / "state.json"
+
+    def unregistered_identity(self):
+        original = no_links(self.root / "ge/dictionary00000.ipf")
+        exe = no_links(self.root / "release/ge.exe")
+        if not exe.is_file():
+            exe = no_links(self.root / "ge.exe")
+        require(original.is_file() and exe.is_file(), "找不到國際服原廠字典或遊戲主程式")
+        return "unregistered-" + sha256((file_hash(exe) + file_hash(original)).encode("ascii"))
+
+    def permits_missing_target(self, cid):
+        if self.unregistered:
+            return self.catalog["components"][cid]["target"] == "ge/dictionary.ipf"
+        return self.removes_overlay(cid)
 
     @contextlib.contextmanager
     def lock(self):
@@ -398,7 +418,8 @@ class Installer:
         revision = no_links(self.root / "updater.revision.txt")
         current_revision = file_hash(revision) if revision.is_file() else None
         require(current_revision == self.revision_hash
-                and detect_build(self.root, self.catalog, allow_revision_change=True) == self.build,
+                and (self.unregistered_identity() if self.unregistered else
+                     detect_build(self.root, self.catalog, allow_revision_change=True)) == self.build,
                 "操作期間遊戲版本已變更")
 
     def original_hash(self, cid):
@@ -454,7 +475,7 @@ class Installer:
         for cid, digest in journal["before"].items():
             self.target(cid)
             if digest is None:
-                require(self.removes_overlay(cid), "此元件不允許缺省覆蓋檔")
+                require(self.permits_missing_target(cid), "此元件不允許缺省覆蓋檔")
                 continue
             backup = no_links(self.home / "transaction" / (cid + ".ipf"))
             require(backup.is_file() and file_hash(backup) == digest, "復原備份驗證失敗")
@@ -496,8 +517,21 @@ class Installer:
             state = self.state()
             # Refresh from actual bytes on every Install click. A persisted state is
             # a record, not proof that a manually replaced file is still that version.
-            state = self.preflight(state, selected)
-            plan = resolve(self.catalog, release_id, selected, self.build, state["components"], overrides,
+            if self.unregistered:
+                require(allowed_build_mismatches, "請先確認要覆蓋尚未登錄的遊戲版本")
+                previous_state = state
+                state = json.loads(json.dumps(state))
+                for cid in selected:
+                    target = self.target(cid)
+                    state["components"].pop(cid, None)
+                    state["hashes"].pop(cid, None)
+                    if target.is_file():
+                        require(0 < target.stat().st_size <= MAX_FILE, "本機元件檔案大小異常")
+                        state["hashes"][cid] = file_hash(target)
+            else:
+                state = self.preflight(state, selected)
+            plan = resolve(self.catalog, release_id, selected, self.build,
+                           {} if self.unregistered else state["components"], overrides,
                            allowed_build_mismatches=allowed_build_mismatches)
             staged = {}
             for cid, v in plan.items():
@@ -515,7 +549,7 @@ class Installer:
                 new["components"][cid] = plan[cid]["id"]
                 new["hashes"][cid] = plan[cid]["sha256"]
                 new.get("external_components", {}).pop(cid, None)
-            self.transact(staged, state, new)
+            self.transact(staged, state, new, rollback_state=previous_state if self.unregistered else None)
             if not staged:
                 atomic_json(self.state_path, new)
             return list(staged)
@@ -588,6 +622,7 @@ class Installer:
         return state
 
     def restore(self, selected):
+        require(not self.unregistered, "尚未登錄此版本的原廠還原來源")
         with self.lock():
             self.check(); self.recover()
             state = self.state()
@@ -606,7 +641,7 @@ class Installer:
             self.transact(staged, state, new)
             return list(staged)
 
-    def transact(self, staged, state, new):
+    def transact(self, staged, state, new, *, rollback_state=None):
         if not staged:
             return
         transaction = no_links(self.home / "transaction")
@@ -614,17 +649,21 @@ class Installer:
         before = {}
         for cid in staged:
             target = self.target(cid)
-            require(target.is_file() or not target.exists() and self.removes_overlay(cid), "目標原廠元件不存在；停止安裝")
+            require(target.is_file() or not target.exists() and self.permits_missing_target(cid), "目標原廠元件不存在；停止安裝")
             digest = file_hash(target) if target.exists() else None
-            expected = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) and digest is None else self.original_hash(cid)
+            if self.unregistered:
+                expected = state["hashes"].get(cid)
+            else:
+                expected = state["hashes"].get(cid) if cid in state["components"] else None if self.removes_overlay(cid) and digest is None else self.original_hash(cid)
             require(digest == expected, "原檔來源未知或遭修改，無法建立安全備份")
-            self.ensure_original(cid, digest)
+            if not self.unregistered:
+                self.ensure_original(cid, digest)
             if digest is not None:
                 backup = no_links(transaction / (cid + ".ipf"))
                 with open(backup, "wb") as f:
                     f.write(target.read_bytes()); f.flush(); os.fsync(f.fileno())
             before[cid] = digest
-        atomic_json(self.home / "journal.json", {"build": self.build, "before": before, "state": state})
+        atomic_json(self.home / "journal.json", {"build": self.build, "before": before, "state": state if rollback_state is None else rollback_state})
         try:
             for cid, data in staged.items():
                 self.replace(self.target(cid), data)
@@ -636,7 +675,7 @@ class Installer:
         # The numbered map replaces an original archive. Keep its verified
         # original backup, but discard the completed transaction's extra copy.
         # Cleanup failure must not turn a committed installation into a failure.
-        if "map" in staged:
+        if "map" in staged and not self.unregistered:
             try:
                 no_links(transaction / "map.ipf").unlink(missing_ok=True)
             except OSError:

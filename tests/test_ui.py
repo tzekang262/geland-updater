@@ -65,7 +65,7 @@ class UITests(Fixture):
         external=b'external text from another author'
         self.installer.target('text').write_bytes(external)
         self.app.path_var.set(str(self.root));self.app.pick_install_file('map','m1',True)
-        with patch.object(self.app.client,'catalog',return_value=self.cat),patch.object(self.app.client,'fetch',side_effect=self.fetch),patch('geland.desktop.Installer',side_effect=lambda root,cat:Installer(root,cat,running=lambda:False)),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
+        with patch.object(self.app.client,'catalog',return_value=self.cat),patch.object(self.app.client,'fetch',side_effect=self.fetch),patch('geland.desktop.Installer',side_effect=lambda root,cat,**kwargs:Installer(root,cat,running=lambda:False,**kwargs)),patch.object(self.app,'job',side_effect=lambda label,work,done:done(work())):
             self.app.install()
         self.assertIn('已保留外部文字漢化',self.app.status.get())
         self.assertIn('版本未識別',self.app.status.get())

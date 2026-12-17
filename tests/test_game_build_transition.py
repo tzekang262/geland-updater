@@ -94,3 +94,42 @@ class GameBuildTransitionTests(Fixture):
         (self.root / 'ge/dictionary00000.ipf').write_bytes(b'unknown resource')
         with self.assertRaises(SafetyError):
             Installer(self.root, self.cat, running=lambda:False)
+
+    def test_unregistered_overwrite_requires_confirmation_and_keeps_backups(self):
+        self.updated_game()
+        (self.root / 'ge.exe').write_bytes(b'unregistered game executable')
+        installer = Installer(self.root, self.cat, running=lambda:False, allow_unregistered=True)
+        self.assertTrue(installer.unregistered)
+        fetch = lambda v: self.payloads[v['id']]
+        with self.assertRaises(SafetyError):
+            installer.install('r1', ['text', 'map'], fetch)
+        current_map = installer.target('map').read_bytes()
+        installer.install('r1', ['text', 'map'], fetch, allowed_build_mismatches={'t1', 'm1'})
+        self.assertEqual(installer.target('map').read_bytes(), self.payloads['m1'])
+        self.assertEqual((installer.home/'transaction/map.ipf').read_bytes(), current_map)
+        self.assertFalse((installer.home/'originals'/installer.build).exists())
+        with self.assertRaises(SafetyError):
+            installer.restore(['map'])
+
+    def test_failed_unregistered_overwrite_rolls_back_and_removes_new_overlay(self):
+        self.updated_game()
+        (self.root / 'ge.exe').write_bytes(b'unregistered game executable')
+        installer = Installer(self.root, self.cat, running=lambda:False, allow_unregistered=True)
+        installer.target('text').unlink()
+        prior_state = installer.state()
+        current_map = installer.target('map').read_bytes()
+        replace = installer.replace
+        failed = False
+        def fail_once(path, data):
+            nonlocal failed
+            if path == installer.target('map') and not failed:
+                failed = True
+                raise PermissionError('write failed')
+            replace(path, data)
+        with patch.object(installer, 'replace', side_effect=fail_once):
+            with self.assertRaises(PermissionError):
+                installer.install('r1', ['text', 'map'], lambda v: self.payloads[v['id']],
+                                  allowed_build_mismatches={'t1', 'm1'})
+        self.assertFalse(installer.target('text').exists())
+        self.assertEqual(installer.target('map').read_bytes(), current_map)
+        self.assertEqual(installer.state(), prior_state)
