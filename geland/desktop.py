@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, filedialog
+from tkinter import ttk, filedialog, messagebox
 import webbrowser
 from urllib.parse import urlsplit
 from . import __version__
@@ -589,24 +589,52 @@ class App(tk.Tk):
         selected = [c for c, v in self.component_vars.items() if v.get()]
         require(selected, "請至少選擇一個元件")
         overrides = {cid: self.version_ids[cid].get(self.override_vars[cid].get()) for cid in selected}
-        root, cat, rid = self.path_var.get(), self.cat, self.release_var.get()
-        preserved_external = []
-        def work():
-            # Always revalidate online to honor withdrawals and permission changes.
+        root, rid = self.path_var.get(), self.release_var.get()
+        def prepare():
             latest = self.client.catalog()
-            active=[r for r in latest['releases'] if not r.get('withdrawn')]
-            base=next((r['id'] for r in active if r['id']==rid),active[-1]['id'] if active else None)
-            require(base,'目前沒有可安裝版本')
+            active = [r for r in latest["releases"] if not r.get("withdrawn")]
+            base = next((r for r in active if r["id"] == rid), active[-1] if active else None)
+            require(base, "目前沒有可安裝版本")
             installer = Installer(root, latest)
-            changed = installer.install(base, selected, self.client.fetch, overrides)
-            preserved_external.extend(installer.state().get("external_components", {}))
-            return changed
-        def done(changed):
-            message = "安裝完成，更新 " + str(len(changed)) + " 個元件；未勾選元件已保留。"
-            if selected == ["map"] and "text" in preserved_external:
-                message = "安裝完成，更新 " + str(len(changed)) + " 個元件；已保留外部文字漢化（版本未識別）。"
-            self.render_components(); self.status.set(message)
-        self.job("自動辨識目前檔案、驗證相容性、備份後安裝…", work, done)
+            versions = {v["id"]: v for v in latest["versions"]}
+            mismatches = []
+            for cid in selected:
+                vid = overrides.get(cid, base["components"].get(cid))
+                version = versions.get(vid)
+                require(version and version["component"] == cid and not version.get("withdrawn"), "選取的元件已不可用")
+                if installer.build not in version["game_builds"]:
+                    mismatches.append(vid)
+            return installer.build, base["id"], mismatches
+
+        def confirm(result):
+            build, release_id, mismatches = result
+            if mismatches and not messagebox.askyesno(
+                "確認安裝未驗證版本",
+                "所選漢化尚未驗證支援目前的遊戲版本。安裝後可能有缺字、介面異常或無法進入遊戲。"
+                "\n\n確定要安裝嗎？",
+                parent=self, default="no",
+            ):
+                self.status.set("已取消安裝。")
+                return
+
+            def work():
+                installer = Installer(root, self.client.catalog())
+                require(installer.build == build, "確認後遊戲版本已變更，請重新選擇安裝")
+                changed = installer.install(release_id, selected, self.client.fetch, overrides,
+                                            allowed_build_mismatches=mismatches)
+                return changed, installer.state().get("external_components", {})
+
+            self.job("驗證檔案、備份後安裝…", work, done)
+
+        def done(result):
+            changed, external = result
+            message = f"安裝完成，更新 {len(changed)} 個元件；未勾選元件已保留。"
+            if selected == ["map"] and "text" in external:
+                message = f"安裝完成，更新 {len(changed)} 個元件；已保留外部文字漢化（版本未識別）。"
+            self.render_components()
+            self.status.set(message)
+
+        self.job("檢查遊戲版本與選取的漢化…", prepare, confirm)
 
     def restore(self):
         self.require_catalog()

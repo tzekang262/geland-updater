@@ -2,7 +2,6 @@
 from __future__ import annotations
 import base64
 import contextlib
-import csv
 import hashlib
 import io
 import json
@@ -184,7 +183,7 @@ def verify_catalog(envelope, public_key, minimum_sequence=0, now=None):
     return validate_catalog(payload)
 
 
-def resolve(catalog, release_id, selected, game_build, installed=None, overrides=None):
+def resolve(catalog, release_id, selected, game_build, installed=None, overrides=None, *, allowed_build_mismatches=()):
     validate_catalog(catalog)
     selected=list(selected)
     require(len(selected)==len(set(selected)), "同一元件不可重複選擇或下載")
@@ -200,7 +199,7 @@ def resolve(catalog, release_id, selected, game_build, installed=None, overrides
         require(vid in versions, "找不到元件版本")
         v = versions[vid]
         require(v["component"] == cid and not v.get("withdrawn"), "元件已下架或類型不符")
-        require(game_build in v["game_builds"], "遊戲版本不相容：" + cid)
+        require(game_build in v["game_builds"] or v["id"] in allowed_build_mismatches, "遊戲版本不相容：" + cid)
         result[cid] = v
     # Unchecked installed components remain in the compatibility calculation.
     combined = dict(installed)
@@ -209,7 +208,8 @@ def resolve(catalog, release_id, selected, game_build, installed=None, overrides
     for cid, vid in combined.items():
         require(vid in versions, "已安裝元件來源未知，請先還原")
         v = versions[vid]
-        require(not v.get("withdrawn") and game_build in v["game_builds"], "保留元件已下架或不相容")
+        require(not v.get("withdrawn") and (game_build in v["game_builds"] or
+                cid in result and vid in allowed_build_mismatches), "保留元件已下架或不相容")
         compatibility.add(v["compatibility"])
     require(len(compatibility) <= 1, "元件相容群組不同，無法混用；請選擇相容版本")
     return result
@@ -247,23 +247,42 @@ def no_links(path):
     return path
 
 
-def game_running():
+def game_running(root):
     require(os.name == "nt", "僅支援 Windows 遊戲安裝")
-    result = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, creationflags=0x08000000)
+    query = (
+        "$ErrorActionPreference = 'Stop'; "
+        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); "
+        "$processes = @(Get-CimInstance Win32_Process -Filter \"Name='ge.exe' OR Name='ge64.exe' "
+        "OR Name='ge_x64.exe' OR Name='geclient.exe' OR Name='geclient64.exe'\"); "
+        "ConvertTo-Json -Compress -InputObject @($processes | Where-Object { "
+        "$p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; $p -and $p.HasExited -ne $true "
+        "} | Select-Object ProcessId,ExecutablePath)"
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query],
+        capture_output=True, creationflags=0x08000000, timeout=15,
+    )
     require(result.returncode == 0, "無法確認遊戲是否執行中")
-    names = {row[0].casefold() for row in csv.reader(io.StringIO(result.stdout.decode("mbcs"))) if row}
-    return bool(names & {"ge.exe", "ge64.exe", "ge_x64.exe", "geclient.exe", "geclient64.exe"})
+    root = Path(root).resolve()
+    for process in json.loads(result.stdout.decode("utf-8-sig")):
+        executable = process["ExecutablePath"]
+        if not executable:
+            raise SafetyError(f"無法讀取遊戲程序（PID {process['ProcessId']}）的路徑，請完全關閉該程序後再試")
+        if Path(executable).resolve().is_relative_to(root):
+            return True
+    return False
 
 
-def detect_build(root, catalog):
+def detect_build(root, catalog, *, allow_revision_change=False):
     root = no_links(root)
     require((root / "ge").is_dir(), "找不到遊戲 ge 資源目錄")
-    matches, hashes = [], {}
+    matches, revision_matches, hashes = [], [], {}
     for b in catalog.get("game_builds", []):
         executable = b.get("exe_path")
         require(executable in ("release/ge.exe", "ge.exe"), "遊戲執行檔路徑未授權")
         expected = {executable: b["exe_sha256"], **b.get("fingerprints", {})}
         valid = True
+        revision_changed = False
         for relative, digest in expected.items():
             safe_member(relative)
             require(relative not in {c["target"] for c in catalog["components"].values()}, "遊戲指紋不得依賴可變更的漢化元件")
@@ -273,9 +292,16 @@ def detect_build(root, catalog):
             if relative not in hashes:
                 hashes[relative] = file_hash(p)
             if hashes[relative] != digest:
-                valid = False; break
+                if (allow_revision_change and relative == "updater.revision.txt"
+                        and any(name.startswith("ge/") for name in b.get("fingerprints", {}))):
+                    revision_changed = True
+                else:
+                    valid = False
+                    break
         if valid:
-            matches.append(b["id"])
+            (revision_matches if revision_changed else matches).append(b["id"])
+    if not matches:
+        matches = revision_matches
     require(len(matches) == 1, "尚未支援此原廠遊戲版本，或指紋設定重複；請等待管理者驗證")
     return matches[0]
 
@@ -310,11 +336,13 @@ def discover_games():
 
 
 class Installer:
-    def __init__(self, root, catalog, running=game_running):
+    def __init__(self, root, catalog, running=None):
         self.root = no_links(root)
         self.catalog = validate_catalog(catalog)
-        self.running = running
-        self.build = detect_build(self.root, catalog)
+        self.running = running if running is not None else lambda: game_running(self.root)
+        self.build = detect_build(self.root, catalog, allow_revision_change=True)
+        revision = no_links(self.root / "updater.revision.txt")
+        self.revision_hash = file_hash(revision) if revision.is_file() else None
         self.home = no_links(self.root / ".geland-manager")
         self.state_path = self.home / "state.json"
 
@@ -367,7 +395,11 @@ class Installer:
 
     def check(self):
         require(not self.running(), "遊戲執行中，請完全關閉後再操作")
-        require(detect_build(self.root, self.catalog) == self.build, "操作期間遊戲版本已變更")
+        revision = no_links(self.root / "updater.revision.txt")
+        current_revision = file_hash(revision) if revision.is_file() else None
+        require(current_revision == self.revision_hash
+                and detect_build(self.root, self.catalog, allow_revision_change=True) == self.build,
+                "操作期間遊戲版本已變更")
 
     def original_hash(self, cid):
         build = next(b for b in self.catalog["game_builds"] if b["id"] == self.build)
@@ -457,7 +489,7 @@ class Installer:
             if tmp.exists():
                 tmp.unlink()
 
-    def install(self, release_id, selected, fetch, overrides=None):
+    def install(self, release_id, selected, fetch, overrides=None, *, allowed_build_mismatches=()):
         with self.lock():
             self.check()
             self.recover()
@@ -465,7 +497,8 @@ class Installer:
             # Refresh from actual bytes on every Install click. A persisted state is
             # a record, not proof that a manually replaced file is still that version.
             state = self.preflight(state, selected)
-            plan = resolve(self.catalog, release_id, selected, self.build, state["components"], overrides)
+            plan = resolve(self.catalog, release_id, selected, self.build, state["components"], overrides,
+                           allowed_build_mismatches=allowed_build_mismatches)
             staged = {}
             for cid, v in plan.items():
                 if state["components"].get(cid) == v["id"]:

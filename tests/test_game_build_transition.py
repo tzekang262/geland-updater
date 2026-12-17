@@ -64,3 +64,33 @@ class GameBuildTransitionTests(Fixture):
     def test_old_release_cannot_install_on_new_game(self):
         self.updated_game()
         with self.assertRaises(SafetyError):self.install('r1')
+
+    def test_confirmed_old_release_can_install_and_restore_current_originals(self):
+        self.updated_game()
+        changed = self.installer.install('r1', ['text', 'map'],
+                                         lambda v: self.payloads[v['id']],
+                                         allowed_build_mismatches={'t1', 'm1'})
+        self.assertEqual(set(changed), {'text', 'map'})
+        self.installer.restore(['text', 'map'])
+        self.assertFalse(self.installer.target('text').exists())
+        self.assert_file('map', self.new_original['map'])
+
+    def test_maintenance_revision_can_reuse_verified_game_resources(self):
+        self.updated_game()
+        revision = self.root / 'updater.revision.txt'
+        revision.write_bytes(b'registered revision')
+        build = self.cat['game_builds'][-1]
+        build['fingerprints'] = {
+            'updater.revision.txt': file_hash(revision),
+            'ge/dictionary00000.ipf': file_hash(self.root / 'ge/dictionary00000.ipf'),
+        }
+        revision.write_bytes(b'maintenance revision')
+        self.installer = Installer(self.root, self.cat, running=lambda:False)
+        self.assertEqual(self.installer.build, 'new-build')
+        self.assertEqual(self.install('new-release'), ['text', 'map'])
+        revision.write_bytes(b'another maintenance revision')
+        with self.assertRaises(SafetyError):
+            self.installer.check()
+        (self.root / 'ge/dictionary00000.ipf').write_bytes(b'unknown resource')
+        with self.assertRaises(SafetyError):
+            Installer(self.root, self.cat, running=lambda:False)
