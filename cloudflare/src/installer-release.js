@@ -1,2 +1,2 @@
 // Verified Windows installer release.
-export const installer={"version":"0.5.15","size":19470691,"sha256":"3290c7a55379fadad8cbe507f592771f8772e87bb970d4287552a3c2a628292c"};
+export const installer={"sha256":"9812932439e8d68783431da3aae8c1da9b2101e8cd2f2a46a67c2b0f95bb7c54","version":"0.5.16","size":19594614};
