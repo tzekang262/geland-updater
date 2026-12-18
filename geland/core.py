@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from .https import open_https
 import zipfile
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
@@ -228,7 +229,7 @@ def download(url, allowed_hosts, expected_hash=None, expected_size=None):
             https_url(newurl, allowed_hosts)
             return super().redirect_request(req, fp, code, msg, headers, newurl)
     https_url(url, allowed_hosts)
-    with urllib.request.build_opener(Redirect()).open(url, timeout=45) as response:
+    with open_https(url, Redirect, timeout=45) as response:
         data = response.read((expected_size if expected_size is not None else MAX_FILE) + 1)
     require(len(data) <= MAX_FILE, "下載過大")
     if expected_size is not None:

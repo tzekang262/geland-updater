@@ -1,2 +1,2 @@
 """GEland translation manager."""
-__version__ = "0.5.15"
+__version__ = "0.5.16"

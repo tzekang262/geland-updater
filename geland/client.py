@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import urllib.error
 import urllib.request
+from .https import open_https
 from urllib.parse import urlsplit
 from .core import SafetyError, atomic_json, canonical, download, https_url, read_json, verify_catalog
 
@@ -39,7 +40,7 @@ class Client:
             def redirect_request(self, *args, **kwargs):
                 raise SafetyError("API 不允許重新導向")
         try:
-            with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(self.base + path, data=data, headers=headers), timeout=60) as response:
+            with open_https(urllib.request.Request(self.base + path, data=data, headers=headers), NoRedirect, timeout=60) as response:
                 result = response.read(8 * 1024 * 1024 + 1)
                 if len(result) > 8 * 1024 * 1024:
                     raise SafetyError("API 回應過大")
