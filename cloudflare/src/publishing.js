@@ -57,7 +57,7 @@ export class Publishing {
     const cat=await this.s.catalog();validatePublication(cat,input,user);
     const uploads={};for(const [cid,h] of Object.entries(input.updates))uploads[cid]=(await this.findUpload(user,cid,h,'ipf')).id;
     let details=null;if(input.details){const first=Object.keys(input.updates)[0];details=(await this.findUpload(user,first,input.details,'xlsx')).id;}
-    const request={id:input.id,base:input.base||'',notes:input.notes||'',game_builds:input.game_builds,compatibility:input.compatibility,updates:input.updates,details:input.details||null,uploads,details_upload:details,kind:'translation'};
+    const request={id:input.id,base:input.base||'',notes:input.notes||'',game_builds:input.game_builds??[],compatibility:(!input.game_builds || Array.isArray(input.game_builds) && !input.game_builds.length) ? 'unverified-text' : input.compatibility,updates:input.updates,details:input.details||null,uploads,details_upload:details,kind:'translation'};
     return this.create(user,request);
   }
   async publishManager(user,input) {

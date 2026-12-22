@@ -13,7 +13,17 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
     if(path==='/download/installer')return await downloadInstaller(request,ctx);
     if(path==='/health' && method==='GET')return response({ok:true,backend:'cloudflare-d1',providers:['discord','google'].filter(p=>env[p.toUpperCase()+'_CLIENT_ID'] && env[p.toUpperCase()+'_CLIENT_SECRET']),publishing_configured:Boolean(env.VALIDATION_SECRET && (env.GITHUB_TOKEN || env.GITHUB_APP_ID && env.GITHUB_INSTALLATION_ID && env.GITHUB_APP_PRIVATE_KEY)),signing_configured:Boolean(env.SIGNING_KEY)});
     const store=new Store(env);
-    if(method==='GET' && path==='/catalog')return response(await signedCatalog(await store.catalog(),env.SIGNING_KEY));
+    if(method==='GET' && path==='/catalog') {
+      const catalog=await store.catalog();
+      if(request.headers.get('X-GEland-Catalog')!=='optional-builds') {
+        const versions=catalog.versions.filter(v=>v.game_builds.length);
+        const visible=new Set(versions.map(v=>v.id));
+        const releases=catalog.releases.filter(r=>Object.values(r.components).every(id=>visible.has(id)));
+        const recommended=releases.some(r=>r.id===catalog.recommended)?catalog.recommended:null;
+        return response(await signedCatalog({...catalog,versions,releases,recommended},env.SIGNING_KEY));
+      }
+      return response(await signedCatalog(catalog,env.SIGNING_KEY));
+    }
     if(path.startsWith('/internal/')) {
       requireThat(['GET','POST'].includes(method),'方法不允許',405);
       const payload=method==='POST'?await jsonBody(request):null;

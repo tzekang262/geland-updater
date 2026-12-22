@@ -156,7 +156,8 @@ def validate_catalog(catalog):
     for v in versions:
         require(SAFE_ID.fullmatch(v["id"]) and v["id"] not in ids, "元件版本 ID 無效或重複")
         ids.add(v["id"])
-        require(v["component"] in components and v.get("game_builds") and v.get("compatibility"), "元件相容資訊不足")
+        require(v["component"] in components and isinstance(v.get("game_builds"), list) and
+                (v["game_builds"] or v["component"] == "text" and v.get("compatibility") == "unverified-text") and v.get("compatibility"), "元件相容資訊不足")
         require(re.fullmatch(r"[0-9a-f]{64}", v["sha256"]) and 0 < v["size"] <= MAX_FILE, "元件雜湊或大小無效")
         if v.get("validation_policy_id"):
             policy = catalog.get("policies", {}).get(v["validation_policy_id"])
@@ -209,9 +210,10 @@ def resolve(catalog, release_id, selected, game_build, installed=None, overrides
     for cid, vid in combined.items():
         require(vid in versions, "已安裝元件來源未知，請先還原")
         v = versions[vid]
-        require(not v.get("withdrawn") and (game_build in v["game_builds"] or
+        require(not v.get("withdrawn") and (not v["game_builds"] or game_build in v["game_builds"] or
                 cid in result and vid in allowed_build_mismatches), "保留元件已下架或不相容")
-        compatibility.add(v["compatibility"])
+        if v["game_builds"]:
+            compatibility.add(v["compatibility"])
     require(len(compatibility) <= 1, "元件相容群組不同，無法混用；請選擇相容版本")
     return result
 

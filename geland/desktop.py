@@ -943,7 +943,7 @@ class App(tk.Tk):
             current=self.pub_vars[key].get()
             if not current or current==previous.get(key) or key=='id' and imported_version:self.pub_vars[key].set(value)
         self.pub_automatic_defaults=defaults
-        self.pub_auto_label.configure(text="遊戲版本："+(self.pub_vars['game_builds'].get() or "尚未登錄，完成遊戲版本設定後即可發布")+"  ·  未更新元件自動沿用相容版本")
+        self.pub_auto_label.configure(text="遊戲版本："+(self.pub_vars['game_builds'].get() or "純文字發布可留空")+"  ·  未更新元件自動沿用相容版本")
 
     def pick_bundle(self):
         paths=filedialog.askopenfilenames(title="選擇本次要發布的 IPF",filetypes=[("IPF／既有 ZIP","*.ipf *.zip")])
@@ -1027,7 +1027,13 @@ class App(tk.Tk):
         require(updates, "請勾選至少一個本次更新元件")
         base = next((x for x in self.cat["releases"] if x["id"] == r["base"]), None)
         require(not r["base"] or base and not base["withdrawn"], "沿用來源無效")
-        require(r["id"] and r["game_builds"] and r["compatibility"], "尚未取得可用的遊戲版本設定，請先完成遊戲版本驗證")
+        require(r["id"], "請輸入發布版本")
+        if not r["game_builds"]:
+            require(set(updates) == {"text"} and (not base or set(base["components"]) <= {"text"}),
+                    "含世界地圖或其他元件的發布需要填寫適用遊戲版本")
+            r["compatibility"] = "unverified-text"
+        else:
+            require(r["compatibility"], "請填寫相容群組")
         lines = ["更新：" + self.cat["components"][cid]["name"] for cid in updates]
         if base:
             for cid, vid in base["components"].items():
