@@ -28,7 +28,7 @@ export function checkCatalog(cat) {
   }
   for(const v of cat.versions) {
     requireThat(ID.test(v.id) && !versionIds.has(v.id) && cat.components[v.component] && HASH.test(v.sha256) && Number.isSafeInteger(v.size) && v.size>0 && v.size<=512*1024*1024,'元件版本無效');versionIds.add(v.id);
-    requireThat(Array.isArray(v.game_builds) && (v.game_builds.length || v.component==='text' && v.compatibility==='unverified-text') && v.game_builds.every(b=>builds.has(b)) && ID.test(v.compatibility),'元件相容資訊無效');
+    requireThat(Array.isArray(v.game_builds) && (v.game_builds.length || v.compatibility==='unverified-build' || v.component==='text' && v.compatibility==='unverified-text') && v.game_builds.every(b=>builds.has(b)) && ID.test(v.compatibility),'元件相容資訊無效');
     if(v.validation_policy_id)requireThat(HASH.test(v.validation_policy_id) && cat.policies?.[v.validation_policy_id]?.target===cat.components[v.component].target,'元件資源驗證規則不存在或目標不符');
   }
   for(const r of cat.releases) {
@@ -77,14 +77,15 @@ export function validatePublication(cat, request, user) {
   requireThat(!request.base || base && !base.withdrawn,'沿用版本不存在或已撤回');
   const inherited={...(base?.components||{})};
   if(!request.game_builds.length) {
-    requireThat(Object.keys(request.updates).length===1 && request.updates.text &&
-      Object.keys(inherited).every(cid=>cid==='text'),'含其他元件的發布需要登錄遊戲版本');
-    requireThat(request.compatibility==='unverified-text','未指定遊戲版本的文字元件設定無效');
+    requireThat(request.compatibility==='unverified-build' ||
+      request.compatibility==='unverified-text' && Object.keys(request.updates).length===1 &&
+      request.updates.text && Object.keys(inherited).every(cid=>cid==='text'),
+      '未指定遊戲版本的元件設定無效');
   }
   for(const [cid,vid] of Object.entries(inherited)) {
     if(request.updates[cid]) continue;
     const v=cat.versions.find(v=>v.id===vid);
-    requireThat(v && !v.withdrawn && v.compatibility===request.compatibility && request.game_builds.every(b=>v.game_builds.includes(b)),'沿用元件不相容');
+    requireThat(v && !v.withdrawn && (!request.game_builds.length || v.compatibility===request.compatibility && request.game_builds.every(b=>v.game_builds.includes(b))),'沿用元件不相容');
   }
   return inherited;
 }

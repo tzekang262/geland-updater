@@ -32,7 +32,7 @@ class Client:
         data = raw if raw is not None else canonical(payload) if payload is not None else None
         headers = {"User-Agent": "GElandManager/0.1", "Content-Type": "application/octet-stream" if raw is not None else "application/json"}
         if path == "/catalog":
-            headers["X-GEland-Catalog"] = "optional-builds"
+            headers["X-GEland-Catalog"] = "optional-all-builds"
         if raw is not None:
             headers["X-Content-SHA256"] = hashlib.sha256(raw).hexdigest()
         if self.token:

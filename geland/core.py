@@ -157,7 +157,7 @@ def validate_catalog(catalog):
         require(SAFE_ID.fullmatch(v["id"]) and v["id"] not in ids, "元件版本 ID 無效或重複")
         ids.add(v["id"])
         require(v["component"] in components and isinstance(v.get("game_builds"), list) and
-                (v["game_builds"] or v["component"] == "text" and v.get("compatibility") == "unverified-text") and v.get("compatibility"), "元件相容資訊不足")
+                (v["game_builds"] or v.get("compatibility") == "unverified-build" or v["component"] == "text" and v.get("compatibility") == "unverified-text") and v.get("compatibility"), "元件相容資訊不足")
         require(re.fullmatch(r"[0-9a-f]{64}", v["sha256"]) and 0 < v["size"] <= MAX_FILE, "元件雜湊或大小無效")
         if v.get("validation_policy_id"):
             policy = catalog.get("policies", {}).get(v["validation_policy_id"])

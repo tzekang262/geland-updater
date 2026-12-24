@@ -15,8 +15,8 @@ export async function handle(request,env,ctx={waitUntil:()=>{}}) {
     const store=new Store(env);
     if(method==='GET' && path==='/catalog') {
       const catalog=await store.catalog();
-      if(request.headers.get('X-GEland-Catalog')!=='optional-builds') {
-        const versions=catalog.versions.filter(v=>v.game_builds.length);
+      if(request.headers.get('X-GEland-Catalog')!=='optional-all-builds') {
+        const versions=catalog.versions.filter(v=>v.game_builds.length || request.headers.get('X-GEland-Catalog')==='optional-builds' && v.component==='text' && v.compatibility==='unverified-text');
         const visible=new Set(versions.map(v=>v.id));
         const releases=catalog.releases.filter(r=>Object.values(r.components).every(id=>visible.has(id)));
         const recommended=releases.some(r=>r.id===catalog.recommended)?catalog.recommended:null;
